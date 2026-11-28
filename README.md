@@ -32,7 +32,7 @@ The app uses C#, Windows Forms, and the .NET standard library.
 - Search by title or text with **Ctrl+F**. Matches are highlighted in the cards, including rich-text previews. Press **Esc** while the search box has focus to clear it.
 - Use the formatting toolbar for bold, italic, underline, strikethrough, and bullets. Use the image icon to insert a picture at the cursor.
 - Open **⋯** for note colors, **Notes list**, and **Delete note**.
-- Open **Settings → General** to control delete confirmation. Under **Color**, choose **Light**, **Dark**, or **Use Windows theme**.
+- Open **Settings → General** to control delete confirmation. Under **Color**, choose **Light**, **Dark**, or **Use Windows theme**. The theme applies to the notes list and Settings, while each post-it keeps its own color.
 
 ## Local storage
 
