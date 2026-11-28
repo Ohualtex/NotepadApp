@@ -22,14 +22,15 @@ The app uses C#, Windows Forms, and the .NET standard library.
 
 ## Use the app
 
-- Select **+** in the list or a post-it to create a note. The new note opens ready to type.
+- Select **+** in the list or a post-it to create a note. The new note opens ready to type in the last used post-it color, even after restarting the app. The default color is lavender.
 - Drag a post-it by its top bar and resize it from its edges. Each note remembers its own position and size. The top bar slides into view when the note gains focus and slides away when it loses focus. The formatting toolbar appears on the active note.
 - Select a card to open its note or bring it forward. Hover over a card and select **⋯** to open or delete the note from the list.
 - Cards are sorted by last edit and show up to five lines of content. The top-right corner shows the creation time for notes less than 24 hours old and the month and day for older notes.
 - Scroll through the list with the mouse wheel or drag the thin scrollbar at the right edge.
-- Drag the notes list by the empty space in the top bar and resize it from the edges. The list remembers its position and size.
+- Drag the notes list by the empty space in the top bar and resize it from the edges. Cards reflow as the window changes width, and the list remembers its position and size.
 - Closing the list leaves open notes on your desktop. Use **⋯ → Notes list** from a post-it to bring it back.
-- Search by title or text with **Ctrl+F**. Matches are highlighted in the cards, including rich-text previews. Press **Esc** while the search box has focus to clear it.
+- Search by title or text with **Ctrl+F**. Matches are highlighted in the cards, including rich-text previews. When there are no matches, the list shows **No matching notes**. Clear the search with **×** or press **Esc** while the search box has focus.
+- Use **Tab** and **Shift+Tab** to move between controls, and the arrow keys to move through the note list. The focus outline stays visible while moving the mouse or scrolling and clears on click.
 - Use the formatting toolbar for bold, italic, underline, strikethrough, and bullets. Use the image icon to insert a picture at the cursor.
 - Open **⋯** for note colors, **Notes list**, and **Delete note**.
 - Open **Settings → General** to control delete confirmation. Under **Color**, choose **Light**, **Dark**, or **Use Windows theme**. The theme applies to the notes list and Settings, while each post-it keeps its own color.
@@ -43,7 +44,7 @@ To export all notes, open **Settings → Other → Export all notes (.txt)**. Th
 | File | Contents |
 | --- | --- |
 | `%LOCALAPPDATA%\NotepadApp\notes.json` | Note text, formatting, embedded images, colors, timestamps, and window positions and sizes |
-| `%LOCALAPPDATA%\NotepadApp\settings.json` | Theme, delete confirmation, and the position and size of the notes list window |
+| `%LOCALAPPDATA%\NotepadApp\settings.json` | Theme, delete confirmation, last used post-it color, and the notes list window position and size |
 
 If the notes file cannot be read, NotepadApp reports the error and disables saving. Repair the file or move it to a backup location, then reopen NotepadApp.
 
