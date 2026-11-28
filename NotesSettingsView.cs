@@ -161,7 +161,7 @@ internal sealed class NotesSettingsView : UserControl
         button.BackColor = theme.Surface;
         button.ForeColor = theme.Ink;
         button.FlatAppearance.MouseOverBackColor = theme.Hover;
-        button.FlatAppearance.MouseDownBackColor = theme.Pressed;
+        button.FlatAppearance.MouseDownBackColor = theme.HeaderPressed;
     }
 
     private sealed class PreferenceToggle : CheckBox
@@ -190,13 +190,13 @@ internal sealed class NotesSettingsView : UserControl
 
             var track = Rectangle.Inflate(ClientRectangle, -2, -3);
             int diameter = track.Height;
-            using var fill = new SolidBrush(Checked ? theme.Primary : theme.Control);
+            using var fill = new SolidBrush(Checked ? theme.Selection : theme.Control);
             args.Graphics.FillEllipse(fill, track.Left, track.Top, diameter, diameter);
             args.Graphics.FillRectangle(fill, track.Left + diameter / 2, track.Top, track.Width - diameter, diameter);
             args.Graphics.FillEllipse(fill, track.Right - diameter, track.Top, diameter, diameter);
 
             int knob = diameter - 6;
-            using var pin = new SolidBrush(Checked ? NotesTheme.PrimaryInk : theme.MutedInk);
+            using var pin = new SolidBrush(Checked ? theme.Surface : theme.Selection);
             int x = Checked ? track.Right - knob - 3 : track.Left + 3;
             args.Graphics.FillEllipse(pin, x, track.Top + 3, knob, knob);
 

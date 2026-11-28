@@ -63,9 +63,7 @@ internal sealed class NoteRadioButton : RadioButton
         ForeColor = theme.Ink;
         FlatAppearance.MouseOverBackColor = theme.HeaderHover;
         FlatAppearance.MouseDownBackColor = theme.HeaderPressed;
-        indicatorColor = theme.Surface.GetBrightness() < 0.5f
-            ? theme.Primary
-            : NoteButtonSurface.Blend(theme.Primary, NotesTheme.PrimaryInk, 55);
+        indicatorColor = theme.Selection;
         Invalidate();
     }
 

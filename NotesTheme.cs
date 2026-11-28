@@ -4,7 +4,7 @@ namespace NotepadApp;
 
 internal sealed record NotesTheme(
     Color Surface, Color Ink, Color MutedInk, Color Control, Color Hover, Color Pressed, Color HeaderHover, Color HeaderPressed,
-    Color Primary, Color Highlight, Color PaperBase, int PaperTint, int SelectedPaperTint)
+    Color Selection, Color Highlight, Color PaperBase, int PaperTint, int SelectedPaperTint)
 {
     private static readonly Color LightGray = Color.FromArgb(238, 238, 238);
     private static readonly Color DarkGray = Color.FromArgb(64, 64, 64);
@@ -12,12 +12,12 @@ internal sealed record NotesTheme(
     private static readonly NotesTheme Light = new(
         Color.White, Color.FromArgb(40, 35, 43), Color.FromArgb(87, 78, 86),
         LightGray, LightGray, Color.FromArgb(215, 206, 217), LightGray, Color.FromArgb(215, 215, 215),
-        Color.FromArgb(211, 198, 228), Color.FromArgb(247, 214, 128), Color.White, 35, 50);
+        Color.FromArgb(85, 85, 85), Color.FromArgb(247, 214, 128), Color.White, 35, 50);
 
     private static readonly NotesTheme Dark = new(
         Color.FromArgb(32, 32, 32), Color.FromArgb(245, 241, 248), Color.FromArgb(202, 192, 209),
         DarkGray, DarkGray, Color.FromArgb(52, 45, 62), DarkGray, Color.FromArgb(72, 72, 72),
-        Color.FromArgb(201, 170, 233), Color.FromArgb(118, 82, 37), Color.FromArgb(42, 36, 49), 14, 25);
+        Color.FromArgb(189, 189, 189), Color.FromArgb(118, 82, 37), Color.FromArgb(42, 36, 49), 14, 25);
 
     public static Color PrimaryInk { get; } = Color.FromArgb(36, 27, 46);
 
