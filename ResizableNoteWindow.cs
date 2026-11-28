@@ -9,6 +9,8 @@ internal class ResizableNoteWindow : Form
     private ResizeEdge resizeEdge;
     private Point resizeOrigin;
     private Rectangle originalBounds;
+    private Rectangle? pendingBounds;
+    private readonly System.Windows.Forms.Timer resizeTimer = new() { Interval = 16 };
 
     protected bool IsInteractiveResize => resizeEdge != ResizeEdge.None;
 
@@ -19,6 +21,8 @@ internal class ResizableNoteWindow : Form
         MinimizeBox = false;
         MaximizeBox = false;
         Padding = new Padding(5);
+        resizeTimer.Tick += (_, _) => ApplyPendingResize();
+        Disposed += (_, _) => resizeTimer.Dispose();
     }
 
     protected override void OnHandleCreated(EventArgs args)
@@ -72,11 +76,7 @@ internal class ResizableNoteWindow : Form
             return;
         }
 
-        if (Capture)
-        {
-            Rectangle target = CalculateResizeBounds(PointToScreen(args.Location));
-            if (Bounds != target) Bounds = target;
-        }
+        if (Capture) QueueResize(PointToScreen(args.Location));
     }
 
     protected override void OnMouseUp(MouseEventArgs args)
@@ -143,8 +143,23 @@ internal class ResizableNoteWindow : Form
     private void EndResize()
     {
         if (!IsInteractiveResize) return;
+        if (!Disposing && !IsDisposed) ApplyPendingResize();
         resizeEdge = ResizeEdge.None;
-        OnInteractiveResizeEnded();
+        if (!Disposing && !IsDisposed) OnInteractiveResizeEnded();
+    }
+
+    private void QueueResize(Point pointer)
+    {
+        pendingBounds = CalculateResizeBounds(pointer);
+        if (!resizeTimer.Enabled) resizeTimer.Start();
+    }
+
+    private void ApplyPendingResize()
+    {
+        resizeTimer.Stop();
+        Rectangle? target = pendingBounds;
+        pendingBounds = null;
+        if (target is Rectangle bounds && bounds != Bounds) Bounds = bounds;
     }
 
     protected virtual void OnInteractiveResizeEnded() { }
@@ -220,7 +235,7 @@ internal class ResizableNoteWindow : Form
                 control.Cursor = resizing || args.Y < topResizeGrip ? Cursors.SizeNS : Cursors.Default;
                 if (resizing)
                 {
-                    Bounds = CalculateResizeBounds(Cursor.Position);
+                    QueueResize(Cursor.Position);
                     return;
                 }
             }

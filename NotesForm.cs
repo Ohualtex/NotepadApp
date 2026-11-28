@@ -104,7 +104,8 @@ internal sealed class NotesForm : ResizableNoteWindow
 
         noteList.ClientSizeChanged += (_, _) =>
         {
-            if (!IsInteractiveResize) UpdateCardHeights();
+            if (IsInteractiveResize) UpdateViewportCardHeights();
+            else UpdateCardHeights();
         };
         noteList.HandleCreated += (_, _) => UpdateCardHeights(force: true);
         noteList.MouseEnter += (_, _) => pointerOverCards = true;
@@ -521,10 +522,7 @@ internal sealed class NotesForm : ResizableNoteWindow
 
         if (preview.Length == 0 || previewTop >= text.Bottom) return;
         var previewBounds = Rectangle.FromLTRB(text.Left, previewTop, text.Right, text.Bottom);
-        // Keep the last rich-text layout while dragging. The bitmap is clipped to the current card.
-        int layoutWidth = IsInteractiveResize && measuredCardWidth > 0
-            ? Math.Max(1, measuredCardWidth - CardItemHorizontalPadding) : previewBounds.Width;
-        if (placeholder || !previewRenderer.Draw(args.Graphics, previewBounds, layoutWidth, note, searchQuery, Font, theme, paper))
+        if (placeholder || !previewRenderer.Draw(args.Graphics, previewBounds, note, searchQuery, Font, theme, paper))
             DrawSearchText(args.Graphics, preview, previewBounds, Font, placeholder ? theme.MutedInk : theme.Ink, singleLine: placeholder);
     }
 
@@ -587,12 +585,21 @@ internal sealed class NotesForm : ResizableNoteWindow
         return heights;
     }
 
+    private void UpdateViewportCardHeights()
+    {
+        if (!noteList.Visible || !noteList.IsHandleCreated || measuredCardWidth == noteList.CardWidth) return;
+        measuredCardWidth = -1;
+        int width = noteList.CardWidth;
+        using Graphics graphics = noteList.CreateGraphics();
+        noteList.UpdateViewportHeights(note => MeasureCardHeight(graphics, note, width));
+    }
+
     protected override void OnInteractiveResizeEnded() => UpdateCardHeights();
 
     private void UpdateCardHeights(bool force = false)
     {
         if (!noteList.IsHandleCreated || noteList.Items.Count == 0 || (!force && measuredCardWidth == noteList.CardWidth)) return;
-        noteList.SetHeights(MeasureCardHeights(noteList.Items));
+        noteList.SetHeights(MeasureCardHeights(noteList.Items), preserveViewport: true);
     }
 
     private void DrawSearchText(Graphics graphics, string text, Rectangle bounds, Font font, Color foreground, bool singleLine)
