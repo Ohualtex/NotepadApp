@@ -97,20 +97,46 @@ internal sealed class NoteButtonSurface
 {
     private readonly ButtonBase button;
     private bool hovered;
-    private bool pressed;
+    private bool mousePressed;
+    private bool keyPressed;
+    private bool pointerFocus;
 
     public NoteButtonSurface(ButtonBase button)
     {
         this.button = button;
         button.MouseEnter += (_, _) => SetHovered(true);
+        button.MouseMove += (_, args) => SetHovered(button.ClientRectangle.Contains(args.Location));
         button.MouseLeave += (_, _) => SetHovered(false);
-        button.MouseDown += (_, args) => { if (args.Button == MouseButtons.Left) SetPressed(true); };
-        button.MouseUp += (_, _) => SetPressed(false);
-        button.MouseCaptureChanged += (_, _) => { if (!button.Capture) SetPressed(false); };
-        button.KeyDown += (_, args) => { if (args.KeyCode == Keys.Space) SetPressed(true); };
-        button.KeyUp += (_, args) => { if (args.KeyCode == Keys.Space) SetPressed(false); };
+        button.MouseDown += (_, args) =>
+        {
+            if (args.Button != MouseButtons.Left) return;
+            mousePressed = pointerFocus = true;
+            button.Invalidate();
+        };
+        button.MouseUp += (_, args) =>
+        {
+            if (args.Button == MouseButtons.Left) ReleaseMouse();
+        };
+        button.MouseCaptureChanged += (_, _) =>
+        {
+            if (!button.Capture) ReleaseMouse();
+        };
+        button.KeyDown += (_, args) =>
+        {
+            pointerFocus = false;
+            if (args.KeyCode == Keys.Space) keyPressed = true;
+            button.Invalidate();
+        };
+        button.KeyUp += (_, args) =>
+        {
+            if (args.KeyCode != Keys.Space) return;
+            keyPressed = false;
+            button.Invalidate();
+        };
         button.GotFocus += (_, _) => button.Invalidate();
-        button.LostFocus += (_, _) => SetPressed(false);
+        button.LostFocus += (_, _) => ResetInteraction();
+        button.VisibleChanged += (_, _) => ResetInteraction();
+        button.EnabledChanged += (_, _) => ResetInteraction();
     }
 
     internal static Action<Graphics, Color> CenterIcon(Control button, Action<Graphics, Color> draw) => (graphics, ink) =>
@@ -135,8 +161,9 @@ internal sealed class NoteButtonSurface
         Color fill = button.BackColor;
         if (button.Enabled)
         {
-            if (pressed && (hovered || button.Focused)) fill = Fallback(button.FlatAppearance.MouseDownBackColor, fill);
-            else if (hovered || (fillCell && button.Focused && showFocus)) fill = Fallback(button.FlatAppearance.MouseOverBackColor, fill);
+            if ((mousePressed && button.Capture && hovered) || (keyPressed && button.Focused))
+                fill = Fallback(button.FlatAppearance.MouseDownBackColor, fill);
+            else if (hovered) fill = Fallback(button.FlatAppearance.MouseOverBackColor, fill);
             else if (selected) fill = Fallback(button.FlatAppearance.CheckedBackColor, fill);
         }
 
@@ -174,14 +201,17 @@ internal sealed class NoteButtonSurface
             TextRenderer.DrawText(graphics, button.Text, button.Font, bounds, ink, flags);
         }
 
-        if (!fillCell && button.Focused && showFocus) DrawFocusMarker(graphics, button.ClientSize, ink);
+        if (button.Enabled && button.Focused && showFocus && !pointerFocus && !hovered)
+            DrawFocusMarker(graphics, button.ClientSize, ink);
     }
 
     public static void DrawFocusMarker(Graphics graphics, Size size, Color ink)
     {
-        using var pen = new Pen(ink, 1.5f);
-        int center = size.Width / 2;
-        graphics.DrawLine(pen, center - 6, size.Height - 3, center + 6, size.Height - 3);
+        const int diameter = 4;
+        const int inset = 4;
+        if (size.Width < inset + diameter || size.Height < inset + diameter) return;
+        using var brush = new SolidBrush(ink);
+        graphics.FillEllipse(brush, size.Width - inset - diameter, inset, diameter, diameter);
     }
 
     public static Color Blend(Color start, Color end, int weight) => Color.FromArgb(
@@ -193,13 +223,21 @@ internal sealed class NoteButtonSurface
 
     private void SetHovered(bool value)
     {
+        if (hovered == value) return;
         hovered = value;
         button.Invalidate();
     }
 
-    private void SetPressed(bool value)
+    private void ReleaseMouse()
     {
-        pressed = value;
+        mousePressed = false;
+        hovered = hovered && button.ClientRectangle.Contains(button.PointToClient(Cursor.Position));
+        button.Invalidate();
+    }
+
+    private void ResetInteraction()
+    {
+        hovered = mousePressed = keyPressed = pointerFocus = false;
         button.Invalidate();
     }
 }

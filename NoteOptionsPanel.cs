@@ -178,10 +178,7 @@ internal sealed class NoteOptionsPanel : UserControl
             }
 
             if (Focused && ShowFocusCues)
-            {
-                using var focus = new Pen(ForeColor);
-                graphics.DrawRectangle(focus, Rectangle.Inflate(ClientRectangle, -3, -3));
-            }
+                NoteButtonSurface.DrawFocusMarker(graphics, ClientSize, ForeColor);
         }
     }
 }
