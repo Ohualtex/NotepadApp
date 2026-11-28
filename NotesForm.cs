@@ -509,6 +509,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         args.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         args.Graphics.FillPath(background, shape);
         args.Graphics.SmoothingMode = previousSmoothing;
+        if (focused) KeyboardFocusIndicator.Draw(noteList, args.Graphics, Rectangle.Inflate(card, -2, -2));
 
         Rectangle text = Rectangle.Inflate(card, -12, -8);
         int metadataHeight = GetLineHeight(cardDate, args.Graphics);

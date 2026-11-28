@@ -172,6 +172,7 @@ internal sealed class NotesSettingsView : UserControl
         public PreferenceToggle()
         {
             Size = new Size(48, 26);
+            KeyboardFocusIndicator.Watch(this);
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
         }
 
@@ -200,6 +201,7 @@ internal sealed class NotesSettingsView : UserControl
             using var pin = new SolidBrush(Checked ? theme.Surface : theme.Selection);
             int x = Checked ? track.Right - knob - 3 : track.Left + 3;
             args.Graphics.FillEllipse(pin, x, track.Top + 3, knob, knob);
+            KeyboardFocusIndicator.Draw(this, args.Graphics, ClientRectangle);
         }
     }
 }

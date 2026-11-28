@@ -136,6 +136,7 @@ internal sealed class NoteOptionsPanel : UserControl
             FlatStyle = FlatStyle.Flat;
             Margin = Padding.Empty;
             this.swatch = swatch;
+            KeyboardFocusIndicator.Watch(this);
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
         }
 
@@ -176,6 +177,8 @@ internal sealed class NoteOptionsPanel : UserControl
                 int cy = Height / 2;
                 graphics.DrawLines(check, [new Point(cx - 5, cy), new Point(cx - 1, cy + 4), new Point(cx + 6, cy - 4)]);
             }
+
+            KeyboardFocusIndicator.Draw(this, graphics, ClientRectangle);
         }
     }
 }

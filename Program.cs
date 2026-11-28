@@ -20,6 +20,7 @@ internal static class Program
         try
         {
             string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NotepadApp");
+            using var keyboardFocus = new KeyboardFocusIndicator();
             using var form = new NotesForm(new NoteStore(Path.Combine(folder, "notes.json")));
             Application.Run(form);
         }

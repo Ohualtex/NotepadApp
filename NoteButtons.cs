@@ -103,6 +103,7 @@ internal sealed class NoteButtonSurface
     public NoteButtonSurface(ButtonBase button)
     {
         this.button = button;
+        KeyboardFocusIndicator.Watch(button);
         button.MouseEnter += (_, _) => SetHovered(true);
         button.MouseMove += (_, args) => SetHovered(button.ClientRectangle.Contains(args.Location));
         button.MouseLeave += (_, _) => SetHovered(false);
@@ -198,6 +199,8 @@ internal sealed class NoteButtonSurface
             if (button.TextAlign != ContentAlignment.MiddleLeft) flags |= TextFormatFlags.HorizontalCenter;
             TextRenderer.DrawText(graphics, button.Text, button.Font, bounds, ink, flags);
         }
+
+        KeyboardFocusIndicator.Draw(button, graphics, button.ClientRectangle);
     }
 
     public static Color Blend(Color start, Color end, int weight) => Color.FromArgb(

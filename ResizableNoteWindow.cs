@@ -23,6 +23,7 @@ internal class ResizableNoteWindow : Form
         MaximizeBox = false;
         Padding = new Padding(5);
         resizeTimer.Tick += (_, _) => ApplyPendingResize();
+        Deactivate += (_, _) => KeyboardFocusIndicator.Clear();
         Disposed += (_, _) => resizeTimer.Dispose();
     }
 
