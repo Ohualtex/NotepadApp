@@ -21,7 +21,7 @@ internal sealed class NoteButton : Button
 
     internal void SetCenteredIcon(Action<Graphics, Color> draw) => PaintIcon = NoteButtonSurface.CenterIcon(this, draw);
 
-    protected override void OnPaint(PaintEventArgs args) => surface.Paint(args.Graphics, false, ShowFocusCues, PaintIcon, FillCell);
+    protected override void OnPaint(PaintEventArgs args) => surface.Paint(args.Graphics, false, PaintIcon, FillCell);
 }
 
 internal sealed class NoteToggleButton : CheckBox
@@ -42,7 +42,7 @@ internal sealed class NoteToggleButton : CheckBox
 
     internal void SetCenteredIcon(Action<Graphics, Color> draw) => PaintIcon = NoteButtonSurface.CenterIcon(this, draw);
 
-    protected override void OnPaint(PaintEventArgs args) => surface.Paint(args.Graphics, Checked, ShowFocusCues, PaintIcon, FillCell);
+    protected override void OnPaint(PaintEventArgs args) => surface.Paint(args.Graphics, Checked, PaintIcon, FillCell);
 }
 
 internal sealed class NoteRadioButton : RadioButton
@@ -68,7 +68,7 @@ internal sealed class NoteRadioButton : RadioButton
     }
 
     protected override void OnPaint(PaintEventArgs args) =>
-        surface.Paint(args.Graphics, Checked, ShowFocusCues, DrawChoice, fillCell: true);
+        surface.Paint(args.Graphics, Checked, DrawChoice, fillCell: true);
 
     private void DrawChoice(Graphics graphics, Color ink)
     {
@@ -99,7 +99,6 @@ internal sealed class NoteButtonSurface
     private bool hovered;
     private bool mousePressed;
     private bool keyPressed;
-    private bool pointerFocus;
 
     public NoteButtonSurface(ButtonBase button)
     {
@@ -110,7 +109,7 @@ internal sealed class NoteButtonSurface
         button.MouseDown += (_, args) =>
         {
             if (args.Button != MouseButtons.Left) return;
-            mousePressed = pointerFocus = true;
+            mousePressed = true;
             button.Invalidate();
         };
         button.MouseUp += (_, args) =>
@@ -123,8 +122,8 @@ internal sealed class NoteButtonSurface
         };
         button.KeyDown += (_, args) =>
         {
-            pointerFocus = false;
-            if (args.KeyCode == Keys.Space) keyPressed = true;
+            if (args.KeyCode != Keys.Space) return;
+            keyPressed = true;
             button.Invalidate();
         };
         button.KeyUp += (_, args) =>
@@ -133,7 +132,6 @@ internal sealed class NoteButtonSurface
             keyPressed = false;
             button.Invalidate();
         };
-        button.GotFocus += (_, _) => button.Invalidate();
         button.LostFocus += (_, _) => ResetInteraction();
         button.VisibleChanged += (_, _) => ResetInteraction();
         button.EnabledChanged += (_, _) => ResetInteraction();
@@ -156,7 +154,7 @@ internal sealed class NoteButtonSurface
         }
     };
 
-    public void Paint(Graphics graphics, bool selected, bool showFocus, Action<Graphics, Color>? paintIcon, bool fillCell = false)
+    public void Paint(Graphics graphics, bool selected, Action<Graphics, Color>? paintIcon, bool fillCell = false)
     {
         Color fill = button.BackColor;
         if (button.Enabled)
@@ -200,18 +198,6 @@ internal sealed class NoteButtonSurface
             if (button.TextAlign != ContentAlignment.MiddleLeft) flags |= TextFormatFlags.HorizontalCenter;
             TextRenderer.DrawText(graphics, button.Text, button.Font, bounds, ink, flags);
         }
-
-        if (button.Enabled && button.Focused && showFocus && !pointerFocus && !hovered)
-            DrawFocusMarker(graphics, button.ClientSize, ink);
-    }
-
-    public static void DrawFocusMarker(Graphics graphics, Size size, Color ink)
-    {
-        const int diameter = 4;
-        const int inset = 4;
-        if (size.Width < inset + diameter || size.Height < inset + diameter) return;
-        using var brush = new SolidBrush(ink);
-        graphics.FillEllipse(brush, size.Width - inset - diameter, inset, diameter, diameter);
     }
 
     public static Color Blend(Color start, Color end, int weight) => Color.FromArgb(
@@ -237,7 +223,7 @@ internal sealed class NoteButtonSurface
 
     private void ResetInteraction()
     {
-        hovered = mousePressed = keyPressed = pointerFocus = false;
+        hovered = mousePressed = keyPressed = false;
         button.Invalidate();
     }
 }

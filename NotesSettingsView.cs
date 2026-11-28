@@ -107,8 +107,6 @@ internal sealed class NotesSettingsView : UserControl
 
     public Control Caption => heading;
 
-    public void FocusBack() => back.Focus();
-
     public void Apply(NotesTheme theme, AppPreferences preferences)
     {
         updating = true;
@@ -199,8 +197,6 @@ internal sealed class NotesSettingsView : UserControl
             using var pin = new SolidBrush(Checked ? theme.Surface : theme.Selection);
             int x = Checked ? track.Right - knob - 3 : track.Left + 3;
             args.Graphics.FillEllipse(pin, x, track.Top + 3, knob, knob);
-
-            if (Focused && ShowFocusCues) NoteButtonSurface.DrawFocusMarker(args.Graphics, ClientSize, theme.MutedInk);
         }
     }
 }

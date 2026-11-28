@@ -298,14 +298,14 @@ internal sealed class NotesForm : ResizableNoteWindow
         workspace.Hide();
         settings.Show();
         settings.BringToFront();
-        settings.FocusBack();
+        ActiveControl = null;
     }
 
     private void ShowNotes()
     {
         settings.Hide();
         workspace.Show();
-        settingsButton.Focus();
+        ActiveControl = null;
     }
 
     private void LoadPreferences()

@@ -176,9 +176,6 @@ internal sealed class NoteOptionsPanel : UserControl
                 int cy = Height / 2;
                 graphics.DrawLines(check, [new Point(cx - 5, cy), new Point(cx - 1, cy + 4), new Point(cx + 6, cy - 4)]);
             }
-
-            if (Focused && ShowFocusCues)
-                NoteButtonSurface.DrawFocusMarker(graphics, ClientSize, ForeColor);
         }
     }
 }
