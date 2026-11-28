@@ -15,7 +15,7 @@ internal sealed record NotesTheme(
         Color.FromArgb(85, 85, 85), Color.FromArgb(247, 214, 128), Color.White, 35, 50);
 
     private static readonly NotesTheme Dark = new(
-        Color.FromArgb(32, 32, 32), Color.FromArgb(245, 241, 248), Color.FromArgb(202, 192, 209),
+        Color.FromArgb(32, 32, 32), Color.FromArgb(242, 242, 242), Color.FromArgb(195, 195, 195),
         DarkGray, DarkGray, Color.FromArgb(52, 45, 62), DarkGray, Color.FromArgb(72, 72, 72),
         Color.FromArgb(189, 189, 189), Color.FromArgb(118, 82, 37), Color.FromArgb(42, 36, 49), 14, 25);
 
