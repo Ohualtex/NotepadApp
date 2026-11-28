@@ -91,7 +91,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         add.SetCenteredIcon(NoteButtonIcons.Add);
         settingsButton.SetCenteredIcon(PaintSettingsIcon);
         closeButton.SetCenteredIcon(NoteButtonIcons.Close);
-        clearSearch.SetCenteredIcon(NoteButtonIcons.Close);
+        clearSearch.SetCenteredIcon((graphics, ink) => NoteButtonIcons.Close(graphics, ink, NoteButtonIcons.SearchControlOutlineWidth));
         settingsButton.Click += (_, _) => ShowSettings();
         closeButton.Click += (_, _) => Close();
         cardMenu.Items.AddRange([openCardAction, deleteCardAction]);
@@ -518,8 +518,8 @@ internal sealed class NotesForm : ResizableNoteWindow
         const TextFormatFlags dateFlags = TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.Right;
         if (hoveredCard == args.Index || ReferenceEquals(cardMenuNote, note))
         {
-            TextRenderer.DrawText(args.Graphics, "⋯", Font, GetCardActionsBounds(args.Bounds, metadataHeight),
-                theme.MutedInk, TextFormatFlags.SingleLine | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            Rectangle actions = GetCardActionsBounds(args.Bounds, metadataHeight);
+            NoteButtonSurface.DrawCenteredIcon(args.Graphics, actions, noteList.DeviceDpi, NoteButtonIcons.More, theme.MutedInk);
         }
         else
         {

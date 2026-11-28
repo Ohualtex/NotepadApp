@@ -138,13 +138,16 @@ internal sealed class NoteButtonSurface
         button.EnabledChanged += (_, _) => ResetInteraction();
     }
 
-    internal static Action<Graphics, Color> CenterIcon(Control button, Action<Graphics, Color> draw) => (graphics, ink) =>
+    internal static Action<Graphics, Color> CenterIcon(Control button, Action<Graphics, Color> draw) =>
+        (graphics, ink) => DrawCenteredIcon(graphics, button.ClientRectangle, button.DeviceDpi, draw, ink);
+
+    internal static void DrawCenteredIcon(Graphics graphics, Rectangle bounds, int dpi, Action<Graphics, Color> draw, Color ink)
     {
         GraphicsState state = graphics.Save();
         try
         {
-            float scale = button.DeviceDpi / 96f;
-            graphics.TranslateTransform((button.ClientSize.Width - 1) / 2f, (button.ClientSize.Height - 1) / 2f);
+            float scale = dpi / 96f;
+            graphics.TranslateTransform(bounds.X + (bounds.Width - 1) / 2f, bounds.Y + (bounds.Height - 1) / 2f);
             graphics.ScaleTransform(scale, scale);
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
             draw(graphics, ink);
@@ -153,7 +156,7 @@ internal sealed class NoteButtonSurface
         {
             graphics.Restore(state);
         }
-    };
+    }
 
     public void Paint(Graphics graphics, bool selected, Action<Graphics, Color>? paintIcon, bool fillCell = false)
     {
@@ -233,25 +236,28 @@ internal sealed class NoteButtonSurface
 
 internal static class NoteButtonIcons
 {
-    internal const float OutlineWidth = 1.5f;
+    internal const float OutlineWidth = 1.25f;
+    internal const float SearchControlOutlineWidth = 1.5f;
 
     internal static void Add(Graphics graphics, Color ink)
     {
-        using var pen = new Pen(ink, OutlineWidth) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        using var pen = new Pen(ink, OutlineWidth);
         graphics.DrawLine(pen, -10, 0, 10, 0);
         graphics.DrawLine(pen, 0, -10, 0, 10);
     }
 
     internal static void Search(Graphics graphics, Color ink)
     {
-        using var pen = new Pen(ink, OutlineWidth) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        using var pen = new Pen(ink, SearchControlOutlineWidth) { StartCap = LineCap.Round, EndCap = LineCap.Round };
         graphics.DrawEllipse(pen, -5.75f, -6.75f, 9.5f, 9.5f);
         graphics.DrawLine(pen, 2.4f, 1.4f, 7.25f, 6.25f);
     }
 
-    internal static void Close(Graphics graphics, Color ink)
+    internal static void Close(Graphics graphics, Color ink) => Close(graphics, ink, OutlineWidth);
+
+    internal static void Close(Graphics graphics, Color ink, float width)
     {
-        using var pen = new Pen(ink, OutlineWidth) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        using var pen = new Pen(ink, width);
         graphics.DrawLine(pen, -6.5f, -6.5f, 6.5f, 6.5f);
         graphics.DrawLine(pen, -6.5f, 6.5f, 6.5f, -6.5f);
     }
@@ -260,12 +266,12 @@ internal static class NoteButtonIcons
     {
         using var brush = new SolidBrush(ink);
         for (int x = -6; x <= 6; x += 6)
-            graphics.FillEllipse(brush, x - 1.25f, -1.25f, 2.5f, 2.5f);
+            graphics.FillEllipse(brush, x - 1, -1, 2, 2);
     }
 
     internal static void Back(Graphics graphics, Color ink)
     {
-        using var pen = new Pen(ink, 1.5f)
+        using var pen = new Pen(ink, OutlineWidth)
         {
             StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round
         };
