@@ -62,6 +62,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         MinimumSize = new Size(320, 360);
         StartPosition = FormStartPosition.CenterScreen;
         Padding = new Padding(5, 0, 3, 5);
+        DoubleBuffered = true;
         workspace = BuildWorkspace();
         settings = new NotesSettingsView(ShowNotes, Close, export,
             mode => ChangePreferences(preferences with { Theme = mode }),
@@ -101,7 +102,10 @@ internal sealed class NotesForm : ResizableNoteWindow
             Load += (_, _) => RestoreWindowPlacement(preferences.ListWindowPlacement);
         }
 
-        noteList.ClientSizeChanged += (_, _) => UpdateCardHeights();
+        noteList.ClientSizeChanged += (_, _) =>
+        {
+            if (!IsInteractiveResize) UpdateCardHeights();
+        };
         noteList.HandleCreated += (_, _) => UpdateCardHeights(force: true);
         noteList.MouseEnter += (_, _) => pointerOverCards = true;
         noteList.ViewportScrolled += (_, _) =>
@@ -517,7 +521,10 @@ internal sealed class NotesForm : ResizableNoteWindow
 
         if (preview.Length == 0 || previewTop >= text.Bottom) return;
         var previewBounds = Rectangle.FromLTRB(text.Left, previewTop, text.Right, text.Bottom);
-        if (placeholder || !previewRenderer.Draw(args.Graphics, previewBounds, note, searchQuery, Font, theme, paper))
+        // Keep the last rich-text layout while dragging. The bitmap is clipped to the current card.
+        int layoutWidth = IsInteractiveResize && measuredCardWidth > 0
+            ? Math.Max(1, measuredCardWidth - CardItemHorizontalPadding) : previewBounds.Width;
+        if (placeholder || !previewRenderer.Draw(args.Graphics, previewBounds, layoutWidth, note, searchQuery, Font, theme, paper))
             DrawSearchText(args.Graphics, preview, previewBounds, Font, placeholder ? theme.MutedInk : theme.Ink, singleLine: placeholder);
     }
 
@@ -579,6 +586,8 @@ internal sealed class NotesForm : ResizableNoteWindow
             heights[index] = MeasureCardHeight(graphics, visible[index], measuredCardWidth);
         return heights;
     }
+
+    protected override void OnInteractiveResizeEnded() => UpdateCardHeights();
 
     private void UpdateCardHeights(bool force = false)
     {

@@ -11,11 +11,11 @@ internal sealed class NotePreviewRenderer : IDisposable
     private readonly Dictionary<Guid, CacheEntry> cache = [];
     private RichTextBox? editor;
 
-    public bool Draw(Graphics target, Rectangle bounds, Note note, string query, Font font, NotesTheme theme, Color paper)
+    public bool Draw(Graphics target, Rectangle bounds, int layoutWidth, Note note, string query, Font font, NotesTheme theme, Color paper)
     {
         if (string.IsNullOrEmpty(note.RichText) || bounds.Width <= 0 || bounds.Height <= 0) return false;
 
-        var key = new PreviewKey(note.Content, note.RichText, query, bounds.Size, target.DpiX, target.DpiY, font, theme.Ink, theme.Highlight);
+        var key = new PreviewKey(note.Content, note.RichText, query, new Size(layoutWidth, bounds.Height), target.DpiX, target.DpiY, font, theme.Ink, theme.Highlight);
         if (!cache.TryGetValue(note.Id, out var entry) || entry.Key != key)
         {
             if (entry is not null) entry.ClearImages();
@@ -34,7 +34,7 @@ internal sealed class NotePreviewRenderer : IDisposable
         }
 
         if (image is null) return false;
-        target.DrawImageUnscaled(image, bounds.Location);
+        target.DrawImageUnscaledAndClipped(image, bounds);
         return true;
     }
 

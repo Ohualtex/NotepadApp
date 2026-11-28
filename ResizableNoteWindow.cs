@@ -10,8 +10,11 @@ internal class ResizableNoteWindow : Form
     private Point resizeOrigin;
     private Rectangle originalBounds;
 
+    protected bool IsInteractiveResize => resizeEdge != ResizeEdge.None;
+
     protected ResizableNoteWindow()
     {
+        SetStyle(ControlStyles.AllPaintingInWmPaint, true);
         FormBorderStyle = FormBorderStyle.None;
         MinimizeBox = false;
         MaximizeBox = false;
@@ -81,7 +84,7 @@ internal class ResizableNoteWindow : Form
         base.OnMouseUp(args);
         if (args.Button != MouseButtons.Left || resizeEdge == ResizeEdge.None) return;
 
-        resizeEdge = ResizeEdge.None;
+        EndResize();
         Capture = false;
         Cursor = ResizeCursor(EdgeAt(args.Location));
     }
@@ -91,7 +94,7 @@ internal class ResizableNoteWindow : Form
         base.OnMouseCaptureChanged(args);
         if (Capture || resizeEdge == ResizeEdge.None) return;
 
-        resizeEdge = ResizeEdge.None;
+        EndResize();
         Cursor = Cursors.Default;
     }
 
@@ -136,6 +139,15 @@ internal class ResizableNoteWindow : Form
         resizeOrigin = pointer;
         originalBounds = Bounds;
     }
+
+    private void EndResize()
+    {
+        if (!IsInteractiveResize) return;
+        resizeEdge = ResizeEdge.None;
+        OnInteractiveResizeEnded();
+    }
+
+    protected virtual void OnInteractiveResizeEnded() { }
 
     private Rectangle CalculateResizeBounds(Point pointer)
     {
@@ -229,7 +241,7 @@ internal class ResizableNoteWindow : Form
             if (args.Button != MouseButtons.Left) return;
             if (topResizeGrip > 0 && resizeEdge == ResizeEdge.Top && control.Capture)
             {
-                resizeEdge = ResizeEdge.None;
+                EndResize();
                 control.Capture = false;
                 return;
             }
@@ -244,8 +256,7 @@ internal class ResizableNoteWindow : Form
         {
             control.MouseCaptureChanged += (_, _) =>
             {
-                if (!control.Capture && resizeEdge == ResizeEdge.Top)
-                    resizeEdge = ResizeEdge.None;
+                if (!control.Capture && resizeEdge == ResizeEdge.Top) EndResize();
             };
         }
     }

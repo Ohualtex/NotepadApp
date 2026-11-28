@@ -23,11 +23,11 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
     private const int HeaderStep = 5;
     private int visibleHeaderHeight;
     private readonly System.Windows.Forms.Timer headerTimer = new() { Interval = 15 };
-    private readonly Panel headerViewport = new() { Visible = false, Margin = Padding.Empty };
+    private readonly BufferedPanel headerViewport = new() { Visible = false, Margin = Padding.Empty };
     private readonly TableLayoutPanel header = new() { ColumnCount = 4, RowCount = 1, Margin = Padding.Empty };
     private readonly Label contentHint = new() { Text = "Write a note…", AutoSize = true, Location = new Point(12, 6), Visible = false };
     private readonly Label status = new() { Dock = DockStyle.Fill, AutoSize = true, Visible = false };
-    private readonly Panel writingArea = new() { Dock = DockStyle.Fill, Margin = Padding.Empty, Padding = new Padding(12, 6, 9, 4) };
+    private readonly BufferedPanel writingArea = new() { Dock = DockStyle.Fill, Margin = Padding.Empty, Padding = new Padding(12, 6, 9, 4) };
     private readonly NoteOptionsPanel drawer;
     private readonly System.Windows.Forms.Timer drawerTimer = new() { Interval = 15 };
     private bool drawerOpen;
@@ -47,6 +47,12 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
         Visible = false, Margin = Padding.Empty, WrapContents = false,
         Padding = new Padding(0, FormatToolbarInset, 0, FormatToolbarInset)
     };
+
+    // Rich Edit paints itself. Buffer the surrounding panels without buffering the whole editor window.
+    private sealed class BufferedPanel : Panel
+    {
+        public BufferedPanel() => DoubleBuffered = true;
+    }
 
     public NoteEditorForm(Note note, NotesTheme theme, Action<Note, string, string?> edit,
         Action<NoteEditorForm, Note> deleteNote, Action<Note, string> changeAccent,
