@@ -35,18 +35,7 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
     private readonly NoteButton newNote = new() { AccessibleName = "New note", Dock = DockStyle.Fill };
     private readonly NoteButton options = new() { AccessibleName = "Note options", Dock = DockStyle.Fill };
     private readonly NoteButton close = new() { AccessibleName = "Close note", Dock = DockStyle.Fill };
-    private readonly ToolTip formatToolTip = new();
-    private readonly Dictionary<FontStyle, CheckBox> styleButtons = [];
-    private readonly NoteToggleButton bullets = CreateFormatButton("", "Bulleted list");
-    private readonly NoteButton insertImage = new() { AccessibleName = "Insert image" };
-    private const int FormatToolWidth = 44;
-    private const int FormatToolbarHeight = 44;
-    private const int FormatToolbarInset = 5;
-    private readonly FlowLayoutPanel formatTools = new()
-    {
-        Visible = false, Margin = Padding.Empty, WrapContents = false,
-        Padding = new Padding(0, FormatToolbarInset, 0, FormatToolbarInset)
-    };
+    private readonly NoteFormattingToolbar formatTools;
 
     // Rich Edit paints itself. Buffer the surrounding panels without buffering the whole editor window.
     private sealed class BufferedPanel : Panel
@@ -90,6 +79,7 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
             Visible = false
         };
         drawer.SetDates(note);
+        formatTools = new NoteFormattingToolbar(content, Font.FontFamily, UpdateContent, () => ChooseImage(UpdateContent));
         Controls.Add(BuildWorkspace());
         headerViewport.Controls.Add(header);
         Controls.Add(headerViewport);
@@ -99,11 +89,6 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
         Controls.Add(drawer);
         drawer.BringToFront();
         drawerTimer.Tick += (_, _) => AdvanceDrawer();
-        formatTools.Paint += (_, args) =>
-        {
-            using var separator = new SolidBrush(NoteButtonSurface.Blend(paper, this.theme.MutedInk, 13));
-            args.Graphics.FillRectangle(separator, 0, 0, formatTools.ClientSize.Width, 1);
-        };
         ConfigureResizeSurface(formatTools);
         Resize += (_, _) => PositionToolbars();
         headerTimer.Tick += (_, _) => AdvanceHeader();
@@ -138,9 +123,8 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
             UpdateContentHint();
             if (!changingAppearance) UpdateContent();
         };
-        content.SelectionChanged += (_, _) => UpdateFormatState();
-        ConfigureFormatTools(UpdateContent);
-        insertImage.Click += (_, _) => ChooseImage(UpdateContent);
+        content.SelectionChanged += (_, _) => formatTools.UpdateFormatState();
+        formatTools.UpdateFormatState();
         options.Click += (_, _) => ToggleDrawer();
         content.MouseDown += (_, _) => CloseDrawer();
         contentHint.MouseDown += (_, _) => CloseDrawer();
@@ -152,7 +136,6 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
         {
             headerTimer.Dispose();
             drawerTimer.Dispose();
-            formatToolTip.Dispose();
         };
     }
 
@@ -208,7 +191,7 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
     private void LayoutDrawer()
     {
         bool fullyOpen = drawerOpen && drawer.Visible && visibleDrawerHeight == drawer.Height;
-        drawer.FitTo(new Size(ClientSize.Width, Math.Max(0, ClientSize.Height - FormatToolbarHeight)));
+        drawer.FitTo(new Size(ClientSize.Width, Math.Max(0, ClientSize.Height - NoteFormattingToolbar.BarHeight)));
         visibleDrawerHeight = fullyOpen ? drawer.Height : Math.Min(visibleDrawerHeight, drawer.Height);
         drawer.Location = new Point(0, visibleDrawerHeight - drawer.Height);
     }
@@ -240,7 +223,7 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
     private void PositionToolbars()
     {
         PositionHeader();
-        formatTools.Bounds = new Rectangle(0, ClientSize.Height - FormatToolbarHeight, ClientSize.Width, FormatToolbarHeight);
+        formatTools.Bounds = new Rectangle(0, ClientSize.Height - NoteFormattingToolbar.BarHeight, ClientSize.Width, NoteFormattingToolbar.BarHeight);
         if (drawer.Visible) LayoutDrawer();
     }
 
@@ -288,20 +271,10 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
     {
         headerViewport.BackColor = paper;
         header.BackColor = chrome;
-        formatTools.BackColor = paper;
         Color contrast = chrome.GetBrightness() < 0.5f ? Color.White : Color.Black;
         Color hover = NoteButtonSurface.Blend(chrome, contrast, 10);
         Color pressed = NoteButtonSurface.Blend(chrome, contrast, 17);
-        Color toolInk = NoteButtonSurface.Blend(theme.MutedInk, paper, 13);
-        foreach (ButtonBase button in formatTools.Controls)
-        {
-            button.BackColor = paper;
-            button.ForeColor = toolInk;
-            button.FlatAppearance.MouseOverBackColor = NoteButtonSurface.Blend(paper, contrast, 8);
-            button.FlatAppearance.MouseDownBackColor = NoteButtonSurface.Blend(paper, contrast, 14);
-            button.FlatAppearance.CheckedBackColor = NoteButtonSurface.Blend(paper, contrast, 19);
-        }
-        formatTools.Invalidate();
+        formatTools.ApplyTheme(theme, paper, contrast);
 
         foreach (NoteButton button in new[] { newNote, options, close })
         {
@@ -331,7 +304,7 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
             using var file = dialog.OpenFile();
             InsertImage(file);
             updateContent();
-            UpdateFormatState();
+            formatTools.UpdateFormatState();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or ExternalException or OutOfMemoryException)
         {
@@ -347,100 +320,6 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
         content.SelectedRtf = picture;
     }
 
-    private static NoteToggleButton CreateFormatButton(string label, string accessibleName) => new()
-    {
-        Text = label,
-        AccessibleName = accessibleName,
-        Appearance = Appearance.Button,
-        AutoCheck = false,
-        AutoSize = true,
-        TextAlign = ContentAlignment.MiddleCenter
-    };
-
-    private void ConfigureFormatTools(Action updateContent)
-    {
-        var styles = new[] {
-            (FontStyle.Bold, "B", "Bold"), (FontStyle.Italic, "I", "Italic"),
-            (FontStyle.Underline, "U", "Underline"), (FontStyle.Strikeout, "ab", "Strikethrough")
-        };
-
-        foreach (var (style, label, description) in styles)
-        {
-            var button = CreateFormatButton(label, description);
-            var font = new Font(Font.FontFamily, 11, style);
-            button.Font = font;
-            button.Disposed += (_, _) => font.Dispose();
-            button.Click += (_, _) =>
-            {
-                content.Focus();
-                RichTextFormatting.ToggleStyle(content, style);
-                updateContent();
-                UpdateFormatState();
-            };
-            styleButtons.Add(style, button);
-            formatTools.Controls.Add(button);
-        }
-
-        bullets.Click += (_, _) =>
-        {
-            content.Focus();
-            content.SelectionBullet = !content.SelectionBullet;
-            updateContent();
-            UpdateFormatState();
-        };
-        formatTools.Controls.Add(bullets);
-        foreach (NoteToggleButton button in formatTools.Controls)
-        {
-            ConfigureToolCell(button);
-            button.FillCell = true;
-        }
-
-        bullets.SetCenteredIcon((graphics, ink) =>
-        {
-            using var brush = new SolidBrush(ink);
-            using var pen = new Pen(ink, 1.2f);
-            for (int y = -6; y <= 6; y += 4)
-            {
-                graphics.FillEllipse(brush, -8, y - 1, 2, 2);
-                graphics.DrawLine(pen, -3, y, 8, y);
-            }
-        });
-
-        ConfigureToolCell(insertImage);
-        insertImage.FillCell = true;
-        insertImage.SetCenteredIcon((graphics, ink) =>
-        {
-            using var pen = new Pen(ink, 1.2f);
-            graphics.DrawRectangle(pen, -8, -6, 16, 12);
-            graphics.DrawEllipse(pen, 2, -4, 2, 2);
-            graphics.DrawLines(pen,
-            [
-                new Point(-7, 4), new Point(-3, -1), new Point(1, 3), new Point(4, 0), new Point(7, 4)
-            ]);
-        });
-        formatTools.Controls.Add(insertImage);
-        UpdateFormatState();
-    }
-
-    private void ConfigureToolCell(ButtonBase button)
-    {
-        NotesForm.StyleButton(button);
-        button.AutoSize = false;
-        button.Size = new Size(FormatToolWidth, FormatToolbarHeight - 2 * FormatToolbarInset);
-        button.Margin = Padding.Empty;
-        button.Padding = Padding.Empty;
-        formatToolTip.SetToolTip(button, button.AccessibleName);
-    }
-
-    private void UpdateFormatState()
-    {
-        FontStyle activeStyles = RichTextFormatting.GetActiveStyles(content);
-        foreach (var (style, button) in styleButtons)
-            button.Checked = (activeStyles & style) != 0;
-
-        bullets.Checked = content.SelectionBullet;
-    }
-
     private Control BuildWorkspace()
     {
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
@@ -448,7 +327,7 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, HeaderHeight - TopResizeGrip));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, FormatToolbarHeight - FormatToolbarInset));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, NoteFormattingToolbar.ReservedHeight));
 
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, HeaderHeight));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
