@@ -7,21 +7,17 @@ internal sealed record NotesTheme(
     Color Primary, Color Highlight, Color PaperBase, int PaperTint, int SelectedPaperTint)
 {
     private static readonly Color LightGray = Color.FromArgb(238, 238, 238);
+    private static readonly Color DarkGray = Color.FromArgb(64, 64, 64);
 
     private static readonly NotesTheme Light = new(
         Color.White, Color.FromArgb(40, 35, 43), Color.FromArgb(87, 78, 86),
         LightGray, LightGray, Color.FromArgb(215, 206, 217), LightGray, Color.FromArgb(215, 215, 215),
-        Color.FromArgb(211, 198, 228), Color.FromArgb(247, 214, 128), Color.White, 35, 50)
-    {
-        ActionSurface = Color.White
-    };
+        Color.FromArgb(211, 198, 228), Color.FromArgb(247, 214, 128), Color.White, 35, 50);
 
     private static readonly NotesTheme Dark = new(
-        Color.FromArgb(34, 31, 40), Color.FromArgb(245, 241, 248), Color.FromArgb(202, 192, 209),
-        Color.FromArgb(58, 52, 67), Color.FromArgb(72, 64, 84), Color.FromArgb(52, 45, 62), Color.FromArgb(58, 58, 58), Color.FromArgb(72, 72, 72),
+        Color.FromArgb(32, 32, 32), Color.FromArgb(245, 241, 248), Color.FromArgb(202, 192, 209),
+        DarkGray, DarkGray, Color.FromArgb(52, 45, 62), DarkGray, Color.FromArgb(72, 72, 72),
         Color.FromArgb(201, 170, 233), Color.FromArgb(118, 82, 37), Color.FromArgb(42, 36, 49), 14, 25);
-
-    public Color ActionSurface { get; private init; } = Control;
 
     public static Color PrimaryInk { get; } = Color.FromArgb(36, 27, 46);
 
