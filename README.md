@@ -53,8 +53,8 @@ If the notes file cannot be read, NotepadApp reports the error and disables savi
 | Path | Role |
 | --- | --- |
 | `src/NotepadApp/` | WinForms project, application entry point, and bundled assets |
-| `src/NotepadApp/Features/Notes/` | Notes list, card previews, search, and coordination of open notes |
-| `src/NotepadApp/Features/Editor/` | Post-it window and its options panel |
+| `src/NotepadApp/Features/Notes/` | Notes list, search, and window coordination. `NoteCardRenderer` measures and draws card previews. |
+| `src/NotepadApp/Features/Editor/` | Post-it window and options panel. `NoteFormattingToolbar` manages formatting actions and button states. |
 | `src/NotepadApp/Features/Settings/` | Settings screen |
 | `src/NotepadApp/Models/` | Notes, window placement, and preferences |
 | `src/NotepadApp/Storage/` | Local JSON storage and text export |
