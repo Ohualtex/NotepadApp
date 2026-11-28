@@ -158,7 +158,7 @@ internal sealed class NotesSettingsView : UserControl
     private static void StyleAction(ButtonBase button, NotesTheme theme)
     {
         NotesForm.StyleButton(button);
-        button.BackColor = theme.Control;
+        button.BackColor = theme.ActionSurface;
         button.ForeColor = theme.Ink;
         button.FlatAppearance.MouseOverBackColor = theme.Hover;
         button.FlatAppearance.MouseDownBackColor = theme.Pressed;
