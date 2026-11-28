@@ -9,4 +9,6 @@ internal sealed record AppPreferences(
     ThemePreference Theme = ThemePreference.Light,
     bool ConfirmBeforeDeleting = true,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    NoteWindowPlacement? ListWindowPlacement = null);
+    NoteWindowPlacement? ListWindowPlacement = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? LastNoteAccent = null);

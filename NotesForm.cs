@@ -8,6 +8,7 @@ internal sealed class NotesForm : ResizableNoteWindow
 {
     private static readonly Padding WindowInsets = new(5, 0, 3, 5);
     private AppPreferences preferences = new();
+    private string? lastNoteAccent;
     private NotesTheme theme = NotesTheme.Resolve(ThemePreference.Light);
     private readonly Control workspace;
     private readonly NotesSettingsView settings;
@@ -328,6 +329,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         try
         {
             preferences = store.LoadPreferences();
+            lastNoteAccent = StoredAccent(preferences.LastNoteAccent);
             preferencesLoaded = true;
         }
         catch (Exception error) when (IsStorageError(error))
@@ -338,8 +340,9 @@ internal sealed class NotesForm : ResizableNoteWindow
         ApplyTheme();
     }
 
-    private void ChangePreferences(AppPreferences updated)
+    private void ChangePreferences(AppPreferences updated, bool applyTheme = true)
     {
+        updated = updated with { LastNoteAccent = lastNoteAccent };
         if (preferences == updated) return;
         settings.SetNotice(null);
         try
@@ -353,7 +356,7 @@ internal sealed class NotesForm : ResizableNoteWindow
             settings.SetNotice($"Could not save settings. {error.Message}");
         }
 
-        ApplyTheme();
+        if (applyTheme) ApplyTheme();
     }
 
     private void SaveListWindowPlacement()
@@ -361,9 +364,8 @@ internal sealed class NotesForm : ResizableNoteWindow
         // Leave an unreadable settings file intact unless the user explicitly changes a preference.
         if (!preferencesLoaded) return;
         NoteWindowPlacement placement = GetWindowPlacement();
-        if (placement == preferences.ListWindowPlacement) return;
-
-        var updated = preferences with { ListWindowPlacement = placement };
+        var updated = preferences with { ListWindowPlacement = placement, LastNoteAccent = lastNoteAccent };
+        if (updated == preferences) return;
         try
         {
             store.SavePreferences(updated);
@@ -703,6 +705,10 @@ internal sealed class NotesForm : ResizableNoteWindow
 
         var editor = new NoteEditorForm(note, theme, EditNote, DeleteNote, ChangeNoteAccent, AddNote, BringUpNotes);
         editors.Add(note.Id, editor);
+        editor.Activated += (_, _) =>
+        {
+            if (!closingEditors) RememberNoteAccent(note);
+        };
         editor.FormClosing += (_, args) =>
         {
             if (!closingEditors && notes.Contains(note))
@@ -789,7 +795,7 @@ internal sealed class NotesForm : ResizableNoteWindow
     {
         search.Clear();
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        var note = new Note { CreatedAt = now, UpdatedAt = now };
+        var note = new Note { CreatedAt = now, UpdatedAt = now, Accent = lastNoteAccent };
         notes.Insert(0, note);
         RefreshList(note);
         noteList.ScrollTo(0);
@@ -825,11 +831,24 @@ internal sealed class NotesForm : ResizableNoteWindow
         SetDirty();
     }
 
+    private static string? StoredAccent(string? accent)
+    {
+        string id = NotePalette.Resolve(accent).Id;
+        return id == NotePalette.DefaultId ? null : id;
+    }
+
+    private void RememberNoteAccent(Note note)
+    {
+        lastNoteAccent = StoredAccent(note.Accent);
+        if (preferencesLoaded) ChangePreferences(preferences, applyTheme: false);
+    }
+
     private void ChangeNoteAccent(Note note, string accentId)
     {
         if (NotePalette.Resolve(note.Accent).Id == accentId) return;
 
-        note.Accent = accentId == NotePalette.DefaultId ? null : accentId;
+        note.Accent = StoredAccent(accentId);
+        RememberNoteAccent(note);
         noteList.Invalidate();
         SetDirty();
     }
