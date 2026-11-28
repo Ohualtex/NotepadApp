@@ -239,6 +239,13 @@ internal static class NoteButtonIcons
         graphics.DrawLine(pen, 0, -10, 0, 10);
     }
 
+    internal static void Search(Graphics graphics, Color ink)
+    {
+        using var pen = new Pen(ink, OutlineWidth) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        graphics.DrawEllipse(pen, -6.75f, -6.75f, 9.5f, 9.5f);
+        graphics.DrawLine(pen, 1.4f, 1.4f, 6.25f, 6.25f);
+    }
+
     internal static void Close(Graphics graphics, Color ink)
     {
         using var pen = new Pen(ink, OutlineWidth) { StartCap = LineCap.Round, EndCap = LineCap.Round };

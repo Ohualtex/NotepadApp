@@ -12,8 +12,12 @@ internal sealed class NotesForm : ResizableNoteWindow
     private readonly NotesSettingsView settings;
     private readonly NoteButton settingsButton = new() { AccessibleName = "Settings", Dock = DockStyle.Fill };
     private readonly NoteButton closeButton = new() { AccessibleName = "Close NotepadApp", Dock = DockStyle.Fill };
-    private readonly TableLayoutPanel searchRow = new() { Height = 38, Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, 0, 0, 10), Padding = new Padding(7, 4, 7, 4) };
-    private readonly Label searchHint = new() { Text = "Search notes", Dock = DockStyle.Fill, TextAlign = ContentAlignment.TopLeft };
+    private const int SearchBarHeight = 38;
+    private readonly TableLayoutPanel searchRow = new()
+    {
+        Height = SearchBarHeight, MinimumSize = new Size(0, SearchBarHeight), Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1
+    };
+    private readonly Label searchHint = new() { Text = "Search notes", TextAlign = ContentAlignment.MiddleLeft };
     private readonly Font listHeading = new("Segoe UI", 14, FontStyle.Bold);
     private readonly Font cardTitle = new("Segoe UI", 10, FontStyle.Bold);
     private readonly Font cardDate = new("Segoe UI", 8);
@@ -34,11 +38,14 @@ internal sealed class NotesForm : ResizableNoteWindow
     private readonly NoteButton export = new() { Text = "Export all notes (.txt)", AutoSize = true, Enabled = false };
     private readonly TextBox search = new()
     {
-        Dock = DockStyle.Fill,
         AccessibleName = "Search notes",
         BorderStyle = BorderStyle.None
     };
-    private readonly NoteButton clearSearch = new() { Text = "×", AccessibleName = "Clear search", AutoSize = true, Visible = false };
+    private readonly NoteButton clearSearch = new()
+    {
+        AccessibleName = "Clear search", Size = new Size(SearchBarHeight, SearchBarHeight), Dock = DockStyle.Fill,
+        Margin = Padding.Empty, FillCell = true, Visible = false
+    };
     private readonly Label noResults = new() { Text = "No matching notes.", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Visible = false };
     private readonly Label status = new() { Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(0, 8, 0, 0), Visible = false };
     private List<Note> notes = [];
@@ -254,35 +261,34 @@ internal sealed class NotesForm : ResizableNoteWindow
         layout.Controls.Add(header, 0, 0);
         layout.Controls.Add(heading, 0, 1);
 
-        searchRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 24));
+        searchRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 30));
         searchRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         searchRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         searchRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         var magnifier = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-        magnifier.Paint += (_, args) =>
-        {
-            args.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using var pen = new Pen(theme.MutedInk, 1.5f);
-            int y = Math.Max(0, (magnifier.Height - 14) / 2);
-            args.Graphics.DrawEllipse(pen, 4, y, 9, 9);
-            args.Graphics.DrawLine(pen, 12, y + 8, 17, y + 13);
-        };
+        var paintMagnifier = NoteButtonSurface.CenterIcon(magnifier, NoteButtonIcons.Search);
+        magnifier.Paint += (_, args) => paintMagnifier(args.Graphics, theme.MutedInk);
         magnifier.Click += (_, _) => search.Focus();
-        var searchInput = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, Padding = new Padding(2, 6, 4, 0) };
+
+        var searchInput = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
         searchInput.Controls.Add(search);
         searchInput.Controls.Add(searchHint);
         searchHint.BringToFront();
+        searchInput.Layout += (_, _) =>
+        {
+            int height = search.PreferredHeight;
+            int top = (searchInput.ClientSize.Height - height) / 2;
+            search.Bounds = searchHint.Bounds = new Rectangle(2, top, Math.Max(0, searchInput.ClientSize.Width - 6), height);
+        };
         void UpdateSearchHint() => searchHint.Visible = search.TextLength == 0 && !search.Focused;
         search.TextChanged += (_, _) => UpdateSearchHint();
         search.GotFocus += (_, _) => UpdateSearchHint();
         search.LostFocus += (_, _) => UpdateSearchHint();
         searchHint.Click += (_, _) => search.Focus();
-        clearSearch.Margin = Padding.Empty;
-        clearSearch.Padding = new Padding(4, 0, 4, 0);
         searchRow.Controls.Add(magnifier, 0, 0);
         searchRow.Controls.Add(searchInput, 1, 0);
         searchRow.Controls.Add(clearSearch, 2, 0);
-        searchRow.Margin = new Padding(10, 0, 14, 10);
+        searchRow.Margin = new Padding(10, 10, 14, 10);
         layout.Controls.Add(searchRow, 0, 2);
 
         var results = new Panel { Dock = DockStyle.Fill, Margin = new Padding(10, 0, 0, 0) };
@@ -389,7 +395,6 @@ internal sealed class NotesForm : ResizableNoteWindow
             StyleHeaderButton(button, theme);
         StyleHeaderButton(clearSearch, theme);
         clearSearch.BackColor = theme.Control;
-        clearSearch.Padding = new Padding(4, 0, 4, 0);
         searchRow.Invalidate(true);
         noteList.Invalidate();
         settings.Apply(theme, preferences);
