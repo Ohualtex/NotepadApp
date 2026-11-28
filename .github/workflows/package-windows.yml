@@ -37,7 +37,7 @@ jobs:
               $name = "NotepadApp-$env:REF_NAME-win-x64"
           }
           $publish = Join-Path $env:RUNNER_TEMP 'notepadapp-publish'
-          dotnet publish NotepadApp.csproj -c Release -r win-x64 --self-contained true -p:DebugType=None -o $publish
+          dotnet publish src/NotepadApp/NotepadApp.csproj -c Release -r win-x64 --self-contained true -p:DebugType=None -o $publish
           if ($LASTEXITCODE -ne 0) { throw 'Windows publish failed.' }
 
           $zip = Join-Path $env:RUNNER_TEMP "$name.zip"

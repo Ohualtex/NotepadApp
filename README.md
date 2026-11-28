@@ -15,7 +15,7 @@ Open the [latest release](https://github.com/Ohualtex/NotepadApp/releases/latest
 Install the .NET 10 SDK on Windows. From the repository root, run
 
 ```powershell
-dotnet run --project NotepadApp.csproj
+dotnet run --project src/NotepadApp/NotepadApp.csproj
 ```
 
 The app uses C#, Windows Forms, and the .NET standard library.
@@ -50,13 +50,16 @@ If the notes file cannot be read, NotepadApp reports the error and disables savi
 
 ## Project structure
 
-| Files | Role |
+| Path | Role |
 | --- | --- |
-| `Program.cs`, `NotepadApp.csproj` | Application entry point and WinForms project settings |
-| `TaskbarAppearance.cs`, `Assets/Taskbar.ico` | Windows taskbar icon and shell integration |
-| `NotesForm.cs`, `BufferedNoteList.cs`, `NoteSearch.cs` | Note list, card actions, buffered pixel scrolling, search, and coordination of open editors |
-| `NotePreviewRenderer.cs`, `NoteRichContent.cs` | Cached previews that preserve formatting, images, and search highlights |
-| `NoteEditorForm.cs`, `NoteOptionsPanel.cs`, `ResizableNoteWindow.cs` | Post-it editor, in-note panel, and resizable window frame |
-| `NotesSettingsView.cs`, `AppPreferences.cs`, `NotesTheme.cs` | Settings UI, user preferences, and light/dark palettes |
-| `Note.cs`, `NoteWindowPlacement.cs`, `NoteStore.cs` | Note model, saved window geometry, JSON persistence, and text export |
-| `NoteButtons.cs`, `NotePalette.cs`, `RichTextFormatting.cs`, `NoteImage.cs` | Shared controls, note colors, text formatting, and image embedding |
+| `src/NotepadApp/` | WinForms project, application entry point, and bundled assets |
+| `src/NotepadApp/Features/Notes/` | Notes list, card previews, search, and coordination of open notes |
+| `src/NotepadApp/Features/Editor/` | Post-it window and its options panel |
+| `src/NotepadApp/Features/Settings/` | Settings screen |
+| `src/NotepadApp/Models/` | Notes, window placement, and preferences |
+| `src/NotepadApp/Storage/` | Local JSON storage and text export |
+| `src/NotepadApp/RichText/` | Rich-text formatting, content loading, and image embedding |
+| `src/NotepadApp/UI/` | Shared controls, keyboard focus, and theme palettes |
+| `src/NotepadApp/Windows/` | Window movement, resizing, and taskbar integration |
+| `docs/screenshots/` | Application screenshots |
+| `.github/workflows/` | Windows packaging workflow |
