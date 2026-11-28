@@ -6,6 +6,7 @@ namespace NotepadApp;
 
 internal sealed class NotesForm : ResizableNoteWindow
 {
+    private static readonly Padding WindowInsets = new(5, 0, 3, 5);
     private AppPreferences preferences = new();
     private NotesTheme theme = NotesTheme.Resolve(ThemePreference.Light);
     private readonly Control workspace;
@@ -59,6 +60,8 @@ internal sealed class NotesForm : ResizableNoteWindow
     private int measuredCardWidth;
     private bool pointerOverCards;
 
+    protected override Padding ResizeInsets => WindowInsets;
+
     public NotesForm(NoteStore store)
     {
         this.store = store;
@@ -68,7 +71,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         Size = new Size(420, 570);
         MinimumSize = new Size(320, 360);
         StartPosition = FormStartPosition.CenterScreen;
-        Padding = new Padding(5, 0, 3, 5);
+        Padding = new Padding(0, 0, 0, WindowInsets.Bottom);
         DoubleBuffered = true;
         workspace = BuildWorkspace();
         settings = new NotesSettingsView(ShowNotes, Close, export,
@@ -81,6 +84,8 @@ internal sealed class NotesForm : ResizableNoteWindow
         Controls.Add(workspace);
         Controls.Add(settings);
         ConfigureCaption(settings.Caption, topResizeGrip: 5);
+        settings.Body.Padding = new Padding(WindowInsets.Left, 0, WindowInsets.Right, 0);
+        ConfigureResizeSurface(settings.Body);
         add.SetCenteredIcon(NoteButtonIcons.Add);
         settingsButton.SetCenteredIcon(PaintSettingsIcon);
         closeButton.SetCenteredIcon(NoteButtonIcons.Close);
@@ -240,7 +245,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        var heading = new Label { Text = "Notes", Font = listHeading, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(10, 0, 10, 0) };
+        var heading = new Label { Text = "Notes", Font = listHeading, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(10 + WindowInsets.Left, 0, 10 + WindowInsets.Right, 0) };
         var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Margin = Padding.Empty };
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 48));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -288,15 +293,16 @@ internal sealed class NotesForm : ResizableNoteWindow
         searchRow.Controls.Add(magnifier, 0, 0);
         searchRow.Controls.Add(searchInput, 1, 0);
         searchRow.Controls.Add(clearSearch, 2, 0);
-        searchRow.Margin = new Padding(10, 10, 14, 10);
+        searchRow.Margin = new Padding(10 + WindowInsets.Left, 10, 14 + WindowInsets.Right, 10);
         layout.Controls.Add(searchRow, 0, 2);
 
-        var results = new Panel { Dock = DockStyle.Fill, Margin = new Padding(10, 0, 0, 0) };
+        var results = new Panel { Dock = DockStyle.Fill, Margin = new Padding(10 + WindowInsets.Left, 0, WindowInsets.Right, 0) };
         results.Controls.Add(noteList);
         results.Controls.Add(noResults);
         layout.Controls.Add(results, 0, 3);
-        status.Margin = new Padding(10, 0, 10, 10);
+        status.Margin = new Padding(10 + WindowInsets.Left, 0, 10 + WindowInsets.Right, 10);
         layout.Controls.Add(status, 0, 4);
+        ConfigureResizeSurface(layout);
         return layout;
     }
 

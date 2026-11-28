@@ -13,6 +13,7 @@ internal class ResizableNoteWindow : Form
     private readonly System.Windows.Forms.Timer resizeTimer = new() { Interval = 16 };
 
     protected bool IsInteractiveResize => resizeEdge != ResizeEdge.None;
+    protected virtual Padding ResizeInsets => Padding;
 
     protected ResizableNoteWindow()
     {
@@ -108,10 +109,11 @@ internal class ResizableNoteWindow : Form
     {
         if (!ClientRectangle.Contains(point)) return ResizeEdge.None;
 
-        ResizeEdge horizontal = point.X < Padding.Left ? ResizeEdge.Left :
-            point.X >= ClientSize.Width - Padding.Right ? ResizeEdge.Right : ResizeEdge.None;
-        ResizeEdge vertical = point.Y < Padding.Top ? ResizeEdge.Top :
-            point.Y >= ClientSize.Height - Padding.Bottom ? ResizeEdge.Bottom : ResizeEdge.None;
+        Padding insets = ResizeInsets;
+        ResizeEdge horizontal = point.X < insets.Left ? ResizeEdge.Left :
+            point.X >= ClientSize.Width - insets.Right ? ResizeEdge.Right : ResizeEdge.None;
+        ResizeEdge vertical = point.Y < insets.Top ? ResizeEdge.Top :
+            point.Y >= ClientSize.Height - insets.Bottom ? ResizeEdge.Bottom : ResizeEdge.None;
         return horizontal | vertical;
     }
 

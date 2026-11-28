@@ -7,6 +7,7 @@ internal sealed class NotesSettingsView : UserControl
     private readonly NoteButton back = new() { AccessibleName = "Back to notes", Dock = DockStyle.Fill };
     private readonly NoteButton close = new() { AccessibleName = "Close NotepadApp", Dock = DockStyle.Fill };
     private readonly Label heading = new() { Text = "Settings", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(7, 0, 0, 0) };
+    private readonly Panel body = new() { Dock = DockStyle.Fill };
     private readonly Button export;
     private readonly List<Panel> sectionDividers = [];
     private readonly TableLayoutPanel themeOptions = new() { AutoSize = true, ColumnCount = 1, Dock = DockStyle.Top, Margin = Padding.Empty };
@@ -96,7 +97,8 @@ internal sealed class NotesSettingsView : UserControl
         };
 
         panel.Controls.Add(layout);
-        Controls.Add(panel);
+        body.Controls.Add(panel);
+        Controls.Add(body);
         Controls.Add(header);
         Disposed += (_, _) =>
         {
@@ -106,6 +108,7 @@ internal sealed class NotesSettingsView : UserControl
     }
 
     public Control Caption => heading;
+    public Control Body => body;
 
     public void Apply(NotesTheme theme, AppPreferences preferences)
     {
