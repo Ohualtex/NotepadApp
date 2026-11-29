@@ -754,7 +754,9 @@ internal sealed class NotesForm : ResizableNoteWindow
             return;
         }
 
-        if (!preferences.ConfirmBeforeDeleting)
+        bool isEmpty = string.IsNullOrWhiteSpace(note.Title) && string.IsNullOrWhiteSpace(note.Content) &&
+            !NoteImage.ContainsPicture(note.RichText);
+        if (isEmpty || !preferences.ConfirmBeforeDeleting)
         {
             RemoveNote(note);
             return;
