@@ -1,6 +1,6 @@
 namespace NotepadApp;
 
-internal sealed class DeleteNoteDialog : Form
+internal sealed class DeleteNoteDialog : Form, IMessageFilter
 {
     private readonly ConfirmationCheckBox skipConfirmation = new()
     {
@@ -9,6 +9,9 @@ internal sealed class DeleteNoteDialog : Form
         Margin = Padding.Empty
     };
 
+    private OwnerShade? shade;
+
+    internal bool Confirmed { get; private set; }
     internal bool SkipConfirmation => skipConfirmation.Checked;
 
     internal DeleteNoteDialog(Form owner, NotesTheme theme)
@@ -17,7 +20,7 @@ internal sealed class DeleteNoteDialog : Form
 
         Text = "Delete note";
         FormBorderStyle = FormBorderStyle.None;
-        StartPosition = FormStartPosition.CenterParent;
+        StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = false;
         AutoScaleMode = AutoScaleMode.None;
         var boldFont = new Font(owner.Font, owner.Font.Style | FontStyle.Bold);
@@ -60,7 +63,6 @@ internal sealed class DeleteNoteDialog : Form
         var keep = new NoteButton
         {
             Text = "Keep",
-            DialogResult = DialogResult.Cancel,
             Size = new Size(Scale(80), Scale(32)),
             Margin = Padding.Empty,
             FillCell = true,
@@ -74,7 +76,6 @@ internal sealed class DeleteNoteDialog : Form
         var delete = new NoteButton
         {
             Text = "Delete",
-            DialogResult = DialogResult.Yes,
             Size = keep.Size,
             Margin = new Padding(0, 0, Scale(8), 0),
             FillCell = true,
@@ -85,6 +86,12 @@ internal sealed class DeleteNoteDialog : Form
         delete.FlatAppearance.BorderSize = 0;
         delete.FlatAppearance.MouseOverBackColor = Color.FromArgb(153, 29, 44);
         delete.FlatAppearance.MouseDownBackColor = Color.FromArgb(124, 24, 37);
+        keep.Click += (_, _) => Close();
+        delete.Click += (_, _) =>
+        {
+            Confirmed = true;
+            Close();
+        };
         actions.Controls.Add(keep);
         actions.Controls.Add(delete);
         contents.Controls.Add(actions, 0, 2);
@@ -94,11 +101,52 @@ internal sealed class DeleteNoteDialog : Form
         ActiveControl = keep;
     }
 
-    internal DialogResult ShowDimmed(Form owner)
+    internal void ShowDimmed(Form owner)
     {
-        using var shade = new OwnerShade(owner);
+        Rectangle workingArea = Screen.FromControl(owner).WorkingArea;
+        Location = new Point(
+            Math.Clamp(owner.Left + (owner.Width - Width) / 2, workingArea.Left, Math.Max(workingArea.Left, workingArea.Right - Width)),
+            Math.Clamp(owner.Top + (owner.Height - Height) / 2, workingArea.Top, Math.Max(workingArea.Top, workingArea.Bottom - Height)));
+        shade = new OwnerShade(owner);
         shade.Show(owner);
-        return ShowDialog(owner);
+        Application.AddMessageFilter(this);
+        Show(owner);
+    }
+
+    bool IMessageFilter.PreFilterMessage(ref Message message)
+    {
+        const int leftDown = 0x0201;
+        const int rightDown = 0x0204;
+        const int middleDown = 0x0207;
+        const int frameLeftDown = 0x00A1;
+        const int frameRightDown = 0x00A4;
+        const int frameMiddleDown = 0x00A7;
+        if (message.Msg is not (leftDown or rightDown or middleDown or frameLeftDown or frameRightDown or frameMiddleDown))
+            return false;
+
+        if (Control.FromChildHandle(message.HWnd)?.FindForm() is not (NotesForm or NoteEditorForm)) return false;
+        Close();
+        return true;
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs args)
+    {
+        StopDimming();
+        base.OnFormClosed(args);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) StopDimming();
+        base.Dispose(disposing);
+    }
+
+    private void StopDimming()
+    {
+        if (shade is null) return;
+        Application.RemoveMessageFilter(this);
+        shade.Dispose();
+        shade = null;
     }
 
     protected override void OnPaint(PaintEventArgs args)

@@ -27,6 +27,7 @@ internal sealed class NotesForm : ResizableNoteWindow
     private readonly ToolStripMenuItem editorCardAction = new(OpenNoteActionText) { Padding = new Padding(8, 8, 12, 8) };
     private readonly ToolStripMenuItem deleteCardAction = new("Delete note") { Padding = new Padding(8, 8, 12, 8) };
     private Note? cardMenuNote;
+    private DeleteNoteDialog? pendingDeleteDialog;
     private readonly NoteStore store;
     private readonly NoteCardRenderer cardRenderer;
     private readonly System.Windows.Forms.Timer autoSave = new() { Interval = 700 };
@@ -746,16 +747,44 @@ internal sealed class NotesForm : ResizableNoteWindow
 
     private void DeleteNote(Form owner, Note note)
     {
-        int index = notes.IndexOf(note);
-        if (index < 0 || !storageReady) return;
-        if (preferences.ConfirmBeforeDeleting)
+        if (!storageReady || !notes.Contains(note)) return;
+        if (pendingDeleteDialog is not null)
         {
-            using var dialog = new DeleteNoteDialog(owner, theme);
-            if (dialog.ShowDimmed(owner) != DialogResult.Yes) return;
-            if (dialog.SkipConfirmation)
-                ChangePreferences(preferences with { ConfirmBeforeDeleting = false });
+            pendingDeleteDialog.Activate();
+            return;
         }
 
+        if (!preferences.ConfirmBeforeDeleting)
+        {
+            RemoveNote(note);
+            return;
+        }
+
+        var dialog = new DeleteNoteDialog(owner, theme);
+        pendingDeleteDialog = dialog;
+        dialog.FormClosed += (_, _) =>
+        {
+            pendingDeleteDialog = null;
+            if (!dialog.Confirmed || Disposing || IsDisposed || !storageReady || !notes.Contains(note)) return;
+            if (dialog.SkipConfirmation)
+                ChangePreferences(preferences with { ConfirmBeforeDeleting = false });
+            RemoveNote(note);
+        };
+        try
+        {
+            dialog.ShowDimmed(owner);
+        }
+        catch
+        {
+            pendingDeleteDialog = null;
+            dialog.Dispose();
+            throw;
+        }
+    }
+
+    private void RemoveNote(Note note)
+    {
+        int index = notes.IndexOf(note);
         notes.RemoveAt(index);
         if (editors.TryGetValue(note.Id, out var editor)) editor.Close();
         RefreshList(notes.Count == 0 ? null : notes[Math.Min(index, notes.Count - 1)]);
