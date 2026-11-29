@@ -14,6 +14,8 @@ internal class ResizableNoteWindow : Form
     private Point resizeOrigin;
     private Rectangle originalBounds;
     private Rectangle? pendingBounds;
+    private readonly CornerStroke topLeftStroke = new(right: false);
+    private readonly CornerStroke topRightStroke = new(right: true);
     private readonly System.Windows.Forms.Timer resizeTimer = new() { Interval = 16 };
 
     protected bool IsInteractiveResize => resizeEdge != ResizeEdge.None;
@@ -37,6 +39,8 @@ internal class ResizableNoteWindow : Form
         MinimizeBox = false;
         MaximizeBox = false;
         Padding = new Padding(5);
+        Controls.Add(topLeftStroke);
+        Controls.Add(topRightStroke);
         resizeTimer.Tick += (_, _) => ApplyPendingResize();
         Deactivate += (_, _) => KeyboardFocusIndicator.Clear();
         Disposed += (_, _) =>
@@ -65,12 +69,36 @@ internal class ResizableNoteWindow : Form
         ApplyRoundedRegion();
     }
 
+    protected override void OnShown(EventArgs args)
+    {
+        BringFrameToFront();
+        base.OnShown(args);
+    }
+
+    protected override void OnBackColorChanged(EventArgs args)
+    {
+        base.OnBackColorChanged(args);
+        topLeftStroke.BackColor = topRightStroke.BackColor = FrameColor;
+    }
+
+    protected void BringFrameToFront()
+    {
+        topLeftStroke.BringToFront();
+        topRightStroke.BringToFront();
+    }
+
+    private Color FrameColor => BackColor.GetBrightness() < 0.5f
+        ? Color.FromArgb(83, 83, 83)
+        : Color.FromArgb(185, 185, 185);
+
     private void ApplyRoundedRegion()
     {
         if (!IsHandleCreated || Disposing || IsDisposed) return;
         int radius = Math.Min(LogicalToDeviceUnits(CornerRadius), Math.Min(Width, Height) / 2);
         if (WindowState != FormWindowState.Normal || radius <= 0)
         {
+            topLeftStroke.Hide();
+            topRightStroke.Hide();
             Region = null;
             return;
         }
@@ -78,6 +106,8 @@ internal class ResizableNoteWindow : Form
         using var path = new GraphicsPath();
         AddRoundedRectangle(path, new Rectangle(Point.Empty, Size), radius);
         Region = new Region(path);
+        topLeftStroke.UpdateBounds(ClientSize.Width, radius, BorderThickness, FrameColor);
+        topRightStroke.UpdateBounds(ClientSize.Width, radius, BorderThickness, FrameColor);
     }
 
     protected override void OnPaintBackground(PaintEventArgs args)
@@ -97,9 +127,7 @@ internal class ResizableNoteWindow : Form
             AddRoundedRectangle(path, interior, radius);
         }
 
-        using var brush = new SolidBrush(BackColor.GetBrightness() < 0.5f
-            ? Color.FromArgb(83, 83, 83)
-            : Color.FromArgb(185, 185, 185));
+        using var brush = new SolidBrush(FrameColor);
         args.Graphics.FillPath(brush, path);
     }
 
@@ -118,6 +146,55 @@ internal class ResizableNoteWindow : Form
         path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
         path.AddArc(bounds.Left, bounds.Bottom - diameter, diameter, diameter, 90, 90);
         path.CloseFigure();
+    }
+
+    // Header controls can cover the rounded stroke where it enters their rectangular bounds.
+    private sealed class CornerStroke : Control
+    {
+        private readonly bool right;
+        private (int Radius, int Thickness) geometry;
+
+        internal CornerStroke(bool right)
+        {
+            this.right = right;
+            SetStyle(ControlStyles.Selectable, false);
+            TabStop = false;
+            Hide();
+        }
+
+        internal void UpdateBounds(int windowWidth, int radius, int thickness, Color color)
+        {
+            int size = radius + thickness;
+            if (geometry != (radius, thickness))
+            {
+                geometry = (radius, thickness);
+                int innerRadius = Math.Max(0, radius - thickness);
+                var inner = new Rectangle(right ? -radius : thickness, thickness, radius * 2, radius * 2);
+                using var path = new GraphicsPath();
+                AddRoundedRectangle(path, inner, innerRadius);
+                var stroke = new Region(new Rectangle(0, 0, size, size));
+                stroke.Exclude(path);
+                Region = stroke;
+            }
+
+            BackColor = color;
+            Bounds = new Rectangle(right ? windowWidth - size : 0, 0, size, size);
+            Show();
+        }
+
+        protected override void WndProc(ref Message message)
+        {
+            const int hitTest = 0x0084;
+            const int transparent = -1;
+            if (message.Msg == hitTest) message.Result = transparent;
+            else base.WndProc(ref message);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) Region = null;
+            base.Dispose(disposing);
+        }
     }
 
     protected override CreateParams CreateParams

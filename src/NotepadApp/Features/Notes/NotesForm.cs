@@ -309,6 +309,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         workspace.Hide();
         settings.Show();
         settings.BringToFront();
+        BringFrameToFront();
         ActiveControl = null;
     }
 
@@ -478,7 +479,8 @@ internal sealed class NotesForm : ResizableNoteWindow
     {
         if (args.Index < 0 || args.Index >= noteList.Items.Count) return;
         Note note = noteList.Items[args.Index];
-        cardRenderer.Draw(args, note, theme, searchQuery, hoveredCard == args.Index, cardPressed, ReferenceEquals(cardMenuNote, note));
+        cardRenderer.Draw(args, note, theme, searchQuery, hoveredCard == args.Index, cardPressed,
+            ReferenceEquals(cardMenuNote, note), IsInteractiveResize);
     }
 
     private int[] MeasureCardHeights(IReadOnlyList<Note> visible)

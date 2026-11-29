@@ -160,6 +160,7 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
         LayoutDrawer();
         drawerViewport.Show();
         drawerViewport.BringToFront();
+        BringFrameToFront();
         formatTools.Enabled = false;
         drawerTimer.Start();
     }

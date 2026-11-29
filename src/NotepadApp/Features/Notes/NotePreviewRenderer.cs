@@ -11,12 +11,20 @@ internal sealed class NotePreviewRenderer : IDisposable
     private readonly Dictionary<Guid, CacheEntry> cache = [];
     private RichTextBox? editor;
 
-    public bool Draw(Graphics target, Rectangle bounds, Note note, string query, Font font, NotesTheme theme, Color paper)
+    public bool Draw(Graphics target, Rectangle bounds, Note note, string query, Font font, NotesTheme theme, Color paper,
+        bool resizing)
     {
         if (string.IsNullOrEmpty(note.RichText) || bounds.Width <= 0 || bounds.Height <= 0) return false;
 
         var key = new PreviewKey(note.Content, note.RichText, query, bounds.Size, target.DpiX, target.DpiY, font, theme.Ink, theme.Highlight);
-        if (!cache.TryGetValue(note.Id, out var entry) || entry.Key != key)
+        cache.TryGetValue(note.Id, out var entry);
+        if (resizing && entry is not null && (key with { Size = entry.Key.Size }) == entry.Key)
+        {
+            // Keep rich formatting while the card width changes. The final paint reflows the preview.
+            key = entry.Key;
+        }
+
+        if (entry is null || entry.Key != key)
         {
             if (entry is not null) entry.ClearImages();
             else if (cache.Count >= MaxCachedNotes) ClearCache();
