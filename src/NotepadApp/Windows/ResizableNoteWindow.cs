@@ -14,6 +14,7 @@ internal class ResizableNoteWindow : Form
     private Point resizeOrigin;
     private Rectangle originalBounds;
     private ResizeOutline? resizeOutline;
+    private Icon? taskbarIcon;
     private readonly CornerStroke topLeftStroke = new(right: false);
     private readonly CornerStroke topRightStroke = new(right: true);
 
@@ -45,14 +46,26 @@ internal class ResizableNoteWindow : Form
             EndResize();
             KeyboardFocusIndicator.Clear();
         };
-        Disposed += (_, _) => Region = null;
+        Disposed += (_, _) =>
+        {
+            Region = null;
+            taskbarIcon?.Dispose();
+        };
     }
 
     protected override void OnHandleCreated(EventArgs args)
     {
         base.OnHandleCreated(args);
         ApplyRoundedRegion();
-        if (ShowInTaskbar) TaskbarAppearance.Apply(Handle);
+        if (ShowInTaskbar)
+        {
+            if (taskbarIcon is null && File.Exists(TaskbarAppearance.IconPath))
+            {
+                taskbarIcon = new Icon(TaskbarAppearance.IconPath);
+                Icon = taskbarIcon;
+            }
+            TaskbarAppearance.Apply(Handle);
+        }
     }
 
     protected override void OnClientSizeChanged(EventArgs args)

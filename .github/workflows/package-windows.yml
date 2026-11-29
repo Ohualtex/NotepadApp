@@ -45,7 +45,7 @@ jobs:
           $archive = [IO.Compression.ZipFile]::OpenRead($zip)
           try {
               $entries = $archive.Entries.FullName
-              foreach ($file in @('NotepadApp.exe', 'coreclr.dll', 'Assets/Taskbar.ico')) {
+              foreach ($file in @('NotepadApp.exe', 'coreclr.dll', 'Assets/NotepadApp.ico')) {
                   if ($file -notin $entries) { throw "Missing from ZIP: $file" }
               }
               if ($entries -match '(^|[/\\])(notes|settings)\.json$') {

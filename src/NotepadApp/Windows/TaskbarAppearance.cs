@@ -12,11 +12,12 @@ internal static class TaskbarAppearance
     private const uint RelaunchDisplayName = 4;
     private const uint AppUserModelId = 5;
 
+    internal static string IconPath { get; } = Path.Combine(AppContext.BaseDirectory, "Assets", "NotepadApp.ico");
+
     internal static void Apply(IntPtr window)
     {
         string? executable = Environment.ProcessPath;
-        string icon = Path.Combine(AppContext.BaseDirectory, "Assets", "Taskbar.ico");
-        if (executable is null || !File.Exists(icon)) return;
+        if (executable is null || !File.Exists(IconPath)) return;
 
         string command = $"\"{executable}\"";
         if (string.Equals(Path.GetFileName(executable), "dotnet.exe", StringComparison.OrdinalIgnoreCase))
@@ -38,7 +39,7 @@ internal static class TaskbarAppearance
         {
             SetString(store, RelaunchCommand, command);
             SetString(store, RelaunchDisplayName, "NotepadApp");
-            SetString(store, RelaunchIcon, $"{icon},0");
+            SetString(store, RelaunchIcon, $"{IconPath},0");
             // Setting the ID last notifies the shell that the relaunch information is ready.
             SetString(store, AppUserModelId, "NotepadApp.Desktop");
         }
