@@ -2,12 +2,10 @@ namespace NotepadApp;
 
 internal sealed class DeleteNoteDialog : Form
 {
-    private readonly CheckBox skipConfirmation = new()
+    private readonly ConfirmationCheckBox skipConfirmation = new()
     {
         Text = "Don't ask again",
-        AutoSize = true,
-        FlatStyle = FlatStyle.Flat,
-        Anchor = AnchorStyles.Left,
+        Dock = DockStyle.Fill,
         Margin = Padding.Empty
     };
 
@@ -22,10 +20,12 @@ internal sealed class DeleteNoteDialog : Form
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = false;
         AutoScaleMode = AutoScaleMode.None;
-        Font = owner.Font;
+        var boldFont = new Font(owner.Font, owner.Font.Style | FontStyle.Bold);
+        Font = boldFont;
+        Disposed += (_, _) => boldFont.Dispose();
         BackColor = theme.Surface;
         ForeColor = theme.Ink;
-        ClientSize = new Size(Math.Min(Scale(292), owner.ClientSize.Width - Scale(16)), Scale(164));
+        ClientSize = new Size(Math.Min(Scale(276), owner.ClientSize.Width - Scale(16)), Scale(154));
         Padding = new Padding(1);
 
         var contents = new TableLayoutPanel
@@ -37,8 +37,8 @@ internal sealed class DeleteNoteDialog : Form
             Margin = Padding.Empty
         };
         contents.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        contents.RowStyles.Add(new RowStyle(SizeType.Absolute, Scale(32)));
         contents.RowStyles.Add(new RowStyle(SizeType.Absolute, Scale(34)));
-        contents.RowStyles.Add(new RowStyle(SizeType.Absolute, Scale(38)));
         contents.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         contents.Controls.Add(new Label
         {
@@ -52,7 +52,7 @@ internal sealed class DeleteNoteDialog : Form
         var actions = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = Scale(36),
+            Height = Scale(32),
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
             Margin = Padding.Empty
@@ -61,7 +61,7 @@ internal sealed class DeleteNoteDialog : Form
         {
             Text = "Keep",
             DialogResult = DialogResult.Cancel,
-            Size = new Size(Scale(86), Scale(36)),
+            Size = new Size(Scale(80), Scale(32)),
             Margin = Padding.Empty,
             FillCell = true,
             FlatStyle = FlatStyle.Flat,
@@ -106,6 +106,45 @@ internal sealed class DeleteNoteDialog : Form
         base.OnPaint(args);
         using var border = new Pen(NoteButtonSurface.Blend(BackColor, ForeColor, 22));
         args.Graphics.DrawRectangle(border, 0, 0, Width - 1, Height - 1);
+    }
+
+    private sealed class ConfirmationCheckBox : CheckBox
+    {
+        internal ConfirmationCheckBox()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            KeyboardFocusIndicator.Watch(this);
+        }
+
+        protected override void OnPaint(PaintEventArgs args)
+        {
+            Graphics graphics = args.Graphics;
+            graphics.Clear(BackColor);
+            int lineWidth = LogicalToDeviceUnits(2);
+            int size = LogicalToDeviceUnits(18);
+            int left = (lineWidth + 1) / 2;
+            int top = (Height - size) / 2;
+            var box = new Rectangle(left, top, size, size);
+            using var pen = new Pen(ForeColor, lineWidth) { LineJoin = System.Drawing.Drawing2D.LineJoin.Round };
+            graphics.DrawRectangle(pen, box);
+
+            if (Checked)
+            {
+                graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                graphics.DrawLines(pen,
+                [
+                    new PointF(box.Left + size * 0.23f, box.Top + size * 0.5f),
+                    new PointF(box.Left + size * 0.42f, box.Top + size * 0.7f),
+                    new PointF(box.Left + size * 0.78f, box.Top + size * 0.29f)
+                ]);
+            }
+
+            int textLeft = box.Right + LogicalToDeviceUnits(9);
+            var textBounds = new Rectangle(textLeft, 0, Math.Max(0, Width - textLeft), Height);
+            TextRenderer.DrawText(graphics, Text, Font, textBounds, ForeColor,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+            KeyboardFocusIndicator.Draw(this, graphics, ClientRectangle);
+        }
     }
 
     private sealed class OwnerShade : Form
