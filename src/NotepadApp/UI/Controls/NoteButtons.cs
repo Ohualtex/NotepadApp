@@ -279,6 +279,15 @@ internal static class NoteButtonIcons
     }
 
 
+    internal static void CloseNote(Graphics graphics, Color ink)
+    {
+        using var pen = new Pen(ink, OutlineWidth) { LineJoin = LineJoin.Round };
+        graphics.DrawLines(pen, [new PointF(-1, 6), new PointF(-1, 1), new PointF(-6, 1)]);
+        graphics.DrawLine(pen, -7, 7, -1, 1);
+        graphics.DrawLines(pen, [new PointF(1, -6), new PointF(1, -1), new PointF(6, -1)]);
+        graphics.DrawLine(pen, 7, -7, 1, -1);
+    }
+
     internal static void Delete(Graphics graphics, Color ink)
     {
         using var pen = new Pen(ink, OutlineWidth) { LineJoin = LineJoin.Round };

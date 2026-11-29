@@ -22,7 +22,9 @@ internal sealed class NotesForm : ResizableNoteWindow
     private readonly Label searchHint = new() { Text = "Search notes", TextAlign = ContentAlignment.MiddleLeft };
     private readonly Font listHeading = new("Segoe UI", 14, FontStyle.Bold);
     private readonly ContextMenuStrip cardMenu = new();
-    private readonly ToolStripMenuItem openCardAction = new("Open note") { Padding = new Padding(8, 8, 12, 8) };
+    private const string OpenNoteActionText = "Open note";
+    private const string CloseNoteActionText = "Close note";
+    private readonly ToolStripMenuItem editorCardAction = new(OpenNoteActionText) { Padding = new Padding(8, 8, 12, 8) };
     private readonly ToolStripMenuItem deleteCardAction = new("Delete note") { Padding = new Padding(8, 8, 12, 8) };
     private Note? cardMenuNote;
     private readonly NoteStore store;
@@ -92,10 +94,15 @@ internal sealed class NotesForm : ResizableNoteWindow
         clearSearch.SetCenteredIcon((graphics, ink) => NoteButtonIcons.Close(graphics, ink, NoteButtonIcons.SearchControlOutlineWidth));
         settingsButton.Click += (_, _) => ShowSettings();
         closeButton.Click += (_, _) => Close();
-        cardMenu.Items.AddRange([openCardAction, deleteCardAction]);
-        openCardAction.Click += (_, _) =>
+        cardMenu.Items.AddRange([editorCardAction, deleteCardAction]);
+        editorCardAction.Click += (_, _) =>
         {
-            if (openCardAction.Tag is Note note && notes.Contains(note)) OpenEditor(note);
+            if (editorCardAction.Tag is not Note note || !notes.Contains(note)) return;
+            if (editorCardAction.Text == CloseNoteActionText)
+            {
+                if (editors.TryGetValue(note.Id, out var editor)) editor.Close();
+            }
+            else OpenEditor(note);
         };
         deleteCardAction.Click += (_, _) =>
         {
@@ -154,7 +161,7 @@ internal sealed class NotesForm : ResizableNoteWindow
             autoSave.Dispose();
             listHeading.Dispose();
             cardRenderer.Dispose();
-            openCardAction.Image?.Dispose();
+            editorCardAction.Image?.Dispose();
             deleteCardAction.Image?.Dispose();
             cardMenu.Dispose();
         };
@@ -393,13 +400,14 @@ internal sealed class NotesForm : ResizableNoteWindow
         emptyNotes.ApplyTheme(theme);
         cardMenu.Renderer = new CardMenuRenderer(theme) { RoundedEdges = false };
         cardMenu.BackColor = theme.Surface;
-        openCardAction.ForeColor = theme.Ink;
+        editorCardAction.ForeColor = theme.Ink;
         deleteCardAction.ForeColor = theme.Surface.GetBrightness() < 0.5f
             ? Color.FromArgb(251, 177, 180)
             : Color.FromArgb(151, 49, 54);
         int iconSize = LogicalToDeviceUnits(20);
         cardMenu.ImageScalingSize = new Size(iconSize, iconSize);
-        UpdateCardMenuIcon(openCardAction, NoteButtonIcons.OpenNote, iconSize);
+        UpdateCardMenuIcon(editorCardAction,
+            editorCardAction.Text == CloseNoteActionText ? NoteButtonIcons.CloseNote : NoteButtonIcons.OpenNote, iconSize);
         UpdateCardMenuIcon(deleteCardAction, NoteButtonIcons.Delete, iconSize);
         foreach (NoteButton button in new[] { add, settingsButton, closeButton })
             StyleHeaderButton(button, theme);
@@ -464,7 +472,15 @@ internal sealed class NotesForm : ResizableNoteWindow
         }
 
         cardMenuNote = note;
-        openCardAction.Tag = deleteCardAction.Tag = note;
+        editorCardAction.Tag = deleteCardAction.Tag = note;
+        bool isOpen = editors.ContainsKey(note.Id);
+        string actionText = isOpen ? CloseNoteActionText : OpenNoteActionText;
+        if (editorCardAction.Text != actionText)
+        {
+            editorCardAction.Text = actionText;
+            UpdateCardMenuIcon(editorCardAction, isOpen ? NoteButtonIcons.CloseNote : NoteButtonIcons.OpenNote,
+                cardMenu.ImageScalingSize.Width);
+        }
         deleteCardAction.Enabled = storageReady;
         InvalidateCard(index);
         cardMenu.Show(noteList, new Point(actions.Right, actions.Bottom), ToolStripDropDownDirection.BelowLeft);
