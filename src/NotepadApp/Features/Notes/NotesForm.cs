@@ -69,7 +69,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         Text = "NotepadApp";
         Font = new Font("Segoe UI", 10);
 
-        Size = new Size(420, 570);
+        Size = new Size(430, 670);
         MinimumSize = new Size(320, 360);
         StartPosition = FormStartPosition.CenterScreen;
         Padding = new Padding(0, 0, 0, WindowInsets.Bottom);
