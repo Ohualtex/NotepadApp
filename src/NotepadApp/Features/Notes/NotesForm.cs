@@ -728,12 +728,17 @@ internal sealed class NotesForm : ResizableNoteWindow
         SetDirty();
     }
 
-    private void DeleteNote(IWin32Window owner, Note note)
+    private void DeleteNote(Form owner, Note note)
     {
         int index = notes.IndexOf(note);
         if (index < 0 || !storageReady) return;
-        if (preferences.ConfirmBeforeDeleting && MessageBox.Show(owner, $"Delete “{note.DisplayTitle}”?", "Delete note", MessageBoxButtons.YesNo,
-            MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        if (preferences.ConfirmBeforeDeleting)
+        {
+            using var dialog = new DeleteNoteDialog(owner, theme);
+            if (dialog.ShowDimmed(owner) != DialogResult.Yes) return;
+            if (dialog.SkipConfirmation)
+                ChangePreferences(preferences with { ConfirmBeforeDeleting = false });
+        }
 
         notes.RemoveAt(index);
         if (editors.TryGetValue(note.Id, out var editor)) editor.Close();
