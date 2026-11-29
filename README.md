@@ -24,10 +24,10 @@ The app uses C#, Windows Forms, and the .NET standard library.
 
 - Select **+** in the list or a post-it to create a note. The new note opens ready to type in the last used post-it color, even after restarting the app. The default color is lavender.
 - Drag a post-it by its top bar and resize it from its edges. Each note remembers its own position and size. The top bar slides into view when the note gains focus and slides away when it loses focus. The formatting toolbar appears on the active note.
-- Select a card to open its note or bring it forward. Hover over a card and select **⋯** to open or delete the note from the list.
+- Select a card to open its note or bring it forward. Hover over a card and select **⋯** to open, close, or delete the note.
 - Cards are sorted by last edit and show up to five lines of content. The top-right corner shows the creation time for notes less than 24 hours old and the month and day for older notes.
 - Scroll through the list with the mouse wheel or drag the thin scrollbar at the right edge.
-- Drag the notes list by the empty space in the top bar and resize it from the edges. Cards reflow as the window changes width, and the list remembers its position and size.
+- Drag the notes list by the empty space in the top bar and resize it from the edges. An outline previews the new size as you drag. The cards reflow when you release the mouse, and the list remembers its position and size.
 - Closing the list leaves open notes on your desktop. Use **⋯ → Notes list** from a post-it to bring it back.
 - Search by title or text with **Ctrl+F**. Matches are highlighted in the cards, including rich-text previews. When there are no matches, the list shows **No matching notes**. Clear the search with **×** or press **Esc** while the search box has focus.
 - Use **Tab** and **Shift+Tab** to move between controls, and the arrow keys to move through the note list. The focus outline stays visible while moving the mouse or scrolling and clears on click.
