@@ -39,6 +39,8 @@ The app uses C#, Windows Forms, and the .NET standard library.
 
 Changes save automatically after a short pause.
 
+To export a single note, open its card menu (**⋯**) and select **Export TXT**. Choose where to save its plain text as a UTF-8 file.
+
 To export all notes, open **Settings → Other → Export all notes (.txt)**. The app writes all note titles and plain text to one UTF-8 file in last-edited order, including notes hidden by a search.
 
 | File | Contents |
