@@ -25,6 +25,7 @@ internal sealed class NotesForm : ResizableNoteWindow
     private const string OpenNoteActionText = "Open note";
     private const string CloseNoteActionText = "Close note";
     private readonly ToolStripMenuItem editorCardAction = new(OpenNoteActionText) { Padding = new Padding(8, 8, 12, 8) };
+    private readonly ToolStripMenuItem exportCardAction = new("Export TXT") { Padding = new Padding(8, 8, 12, 8) };
     private readonly ToolStripMenuItem deleteCardAction = new("Delete note") { Padding = new Padding(8, 8, 12, 8) };
     private Note? cardMenuNote;
     private DeleteNoteDialog? pendingDeleteDialog;
@@ -95,7 +96,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         clearSearch.SetCenteredIcon((graphics, ink) => NoteButtonIcons.Close(graphics, ink, NoteButtonIcons.SearchControlOutlineWidth));
         settingsButton.Click += (_, _) => ShowSettings();
         closeButton.Click += (_, _) => Close();
-        cardMenu.Items.AddRange([editorCardAction, deleteCardAction]);
+        cardMenu.Items.AddRange([editorCardAction, exportCardAction, deleteCardAction]);
         editorCardAction.Click += (_, _) =>
         {
             if (editorCardAction.Tag is not Note note || !notes.Contains(note)) return;
@@ -104,6 +105,10 @@ internal sealed class NotesForm : ResizableNoteWindow
                 if (editors.TryGetValue(note.Id, out var editor)) editor.Close();
             }
             else OpenEditor(note);
+        };
+        exportCardAction.Click += (_, _) =>
+        {
+            if (exportCardAction.Tag is Note note && notes.Contains(note)) ExportNote(note);
         };
         deleteCardAction.Click += (_, _) =>
         {
@@ -163,6 +168,7 @@ internal sealed class NotesForm : ResizableNoteWindow
             listHeading.Dispose();
             cardRenderer.Dispose();
             editorCardAction.Image?.Dispose();
+            exportCardAction.Image?.Dispose();
             deleteCardAction.Image?.Dispose();
             cardMenu.Dispose();
         };
@@ -401,7 +407,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         emptyNotes.ApplyTheme(theme);
         cardMenu.Renderer = new CardMenuRenderer(theme) { RoundedEdges = false };
         cardMenu.BackColor = theme.Surface;
-        editorCardAction.ForeColor = theme.Ink;
+        editorCardAction.ForeColor = exportCardAction.ForeColor = theme.Ink;
         deleteCardAction.ForeColor = theme.Surface.GetBrightness() < 0.5f
             ? Color.FromArgb(251, 177, 180)
             : Color.FromArgb(151, 49, 54);
@@ -409,6 +415,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         cardMenu.ImageScalingSize = new Size(iconSize, iconSize);
         UpdateCardMenuIcon(editorCardAction,
             editorCardAction.Text == CloseNoteActionText ? NoteButtonIcons.CloseNote : NoteButtonIcons.OpenNote, iconSize);
+        UpdateCardMenuIcon(exportCardAction, NoteButtonIcons.Export, iconSize);
         UpdateCardMenuIcon(deleteCardAction, NoteButtonIcons.Delete, iconSize);
         foreach (NoteButton button in new[] { add, settingsButton, closeButton })
             StyleHeaderButton(button, theme);
@@ -473,7 +480,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         }
 
         cardMenuNote = note;
-        editorCardAction.Tag = deleteCardAction.Tag = note;
+        editorCardAction.Tag = exportCardAction.Tag = deleteCardAction.Tag = note;
         bool isOpen = editors.ContainsKey(note.Id);
         string actionText = isOpen ? CloseNoteActionText : OpenNoteActionText;
         if (editorCardAction.Text != actionText)
@@ -840,18 +847,35 @@ internal sealed class NotesForm : ResizableNoteWindow
             "Unsaved changes", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
     }
 
+    private static SaveFileDialog CreateTextExportDialog(string title, string fileName) => new()
+    {
+        Title = title,
+        Filter = "Text files (*.txt)|*.txt",
+        DefaultExt = "txt",
+        AddExtension = true,
+        FileName = fileName
+    };
+
+    private void ExportNote(Note note)
+    {
+        using var dialog = CreateTextExportDialog("Export note", "Note.txt");
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+        try
+        {
+            NoteStore.ExportNote(note, dialog.FileName);
+        }
+        catch (Exception error) when (IsStorageError(error))
+        {
+            SetStatus($"Could not export the note. {error.Message}", showNotice: true);
+        }
+    }
+
     private void ExportAllNotes()
     {
         if (notes.Count == 0) return;
 
-        using var dialog = new SaveFileDialog
-        {
-            Title = "Export all notes",
-            Filter = "Text files (*.txt)|*.txt",
-            DefaultExt = "txt",
-            AddExtension = true,
-            FileName = "NotepadApp-notes.txt"
-        };
+        using var dialog = CreateTextExportDialog("Export all notes", "NotepadApp-notes.txt");
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         try
         {

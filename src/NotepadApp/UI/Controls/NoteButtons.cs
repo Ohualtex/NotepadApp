@@ -288,6 +288,14 @@ internal static class NoteButtonIcons
         graphics.DrawLine(pen, 7, -7, 1, -1);
     }
 
+    internal static void Export(Graphics graphics, Color ink)
+    {
+        using var pen = new Pen(ink, OutlineWidth) { LineJoin = LineJoin.Round };
+        graphics.DrawLine(pen, 0, -7, 0, 2);
+        graphics.DrawLines(pen, [new PointF(-4, -2), new PointF(0, 2), new PointF(4, -2)]);
+        graphics.DrawLines(pen, [new PointF(-7, 2), new PointF(-7, 7), new PointF(7, 7), new PointF(7, 2)]);
+    }
+
     internal static void Delete(Graphics graphics, Color ink)
     {
         using var pen = new Pen(ink, OutlineWidth) { LineJoin = LineJoin.Round };

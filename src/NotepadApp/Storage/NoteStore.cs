@@ -99,14 +99,12 @@ internal sealed class NoteStore(string path)
         }
     }
 
-    public static void Export(IEnumerable<Note> notes, string destination)
-    {
-        if (!Path.GetExtension(destination).Equals(".txt", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Choose a file name ending in .txt.");
+    public static void ExportNote(Note note, string destination) =>
+        WriteTextExport(destination, writer => writer.Write(note.Content));
 
-        WriteFile(destination, stream =>
+    public static void Export(IEnumerable<Note> notes, string destination) =>
+        WriteTextExport(destination, writer =>
         {
-            using var writer = new StreamWriter(stream, Encoding.UTF8, leaveOpen: true);
             bool first = true;
             foreach (var note in notes.OrderByDescending(note => note.UpdatedAt))
             {
@@ -123,6 +121,17 @@ internal sealed class NoteStore(string path)
                 writer.Write(note.Content);
                 first = false;
             }
+        });
+
+    private static void WriteTextExport(string destination, Action<StreamWriter> write)
+    {
+        if (!Path.GetExtension(destination).Equals(".txt", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Choose a file name ending in .txt.");
+
+        WriteFile(destination, stream =>
+        {
+            using var writer = new StreamWriter(stream, Encoding.UTF8, leaveOpen: true);
+            write(writer);
         });
     }
 }
