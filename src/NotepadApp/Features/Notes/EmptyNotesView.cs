@@ -2,21 +2,31 @@ using System.Drawing.Drawing2D;
 
 namespace NotepadApp;
 
-internal sealed class NoMatchingNotesView : Control
+internal sealed class EmptyNotesView : Control
 {
-    private const string Message = "No matching notes.";
+    private const string NoNotesMessage = "No notes yet :(";
+    private const string NoMatchesMessage = "No matching notes.";
     private const int ArtworkWidth = 128;
     private const int ArtworkHeight = 104;
     private static readonly Color Lavender = NotePalette.Resolve(NotePalette.DefaultId).Color;
     private static readonly Color Sky = NotePalette.Resolve("sky").Color;
     private NotesTheme theme = NotesTheme.Resolve(ThemePreference.Light);
+    private bool searchActive;
 
-    public NoMatchingNotesView()
+    public EmptyNotesView()
     {
         Dock = DockStyle.Fill;
-        AccessibleName = Message;
+        AccessibleName = NoNotesMessage;
         AccessibleRole = AccessibleRole.StaticText;
         SetStyle(ControlStyles.ResizeRedraw | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+    }
+
+    internal void SetSearchActive(bool active)
+    {
+        if (searchActive == active) return;
+        searchActive = active;
+        AccessibleName = searchActive ? NoMatchesMessage : NoNotesMessage;
+        Invalidate();
     }
 
     internal void ApplyTheme(NotesTheme updated)
@@ -38,22 +48,26 @@ internal sealed class NoMatchingNotesView : Control
         {
             int artHeight = (int)(ArtworkHeight * scale);
             int top = Math.Min((int)(76 * dpiScale), Math.Max(0, (Height - artHeight - gap - textHeight) / 3));
-            GraphicsState saved = args.Graphics.Save();
-            try
+            if (searchActive)
             {
-                args.Graphics.TranslateTransform((Width - ArtworkWidth * scale) / 2f, top);
-                args.Graphics.ScaleTransform(scale, scale);
-                args.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                DrawArtwork(args.Graphics);
-            }
-            finally
-            {
-                args.Graphics.Restore(saved);
+                GraphicsState saved = args.Graphics.Save();
+                try
+                {
+                    args.Graphics.TranslateTransform((Width - ArtworkWidth * scale) / 2f, top);
+                    args.Graphics.ScaleTransform(scale, scale);
+                    args.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                    DrawArtwork(args.Graphics);
+                }
+                finally
+                {
+                    args.Graphics.Restore(saved);
+                }
             }
             textTop = top + artHeight + gap;
         }
 
-        TextRenderer.DrawText(args.Graphics, Message, Font, new Rectangle(0, textTop, Width, textHeight), theme.MutedInk,
+        string message = searchActive ? NoMatchesMessage : NoNotesMessage;
+        TextRenderer.DrawText(args.Graphics, message, Font, new Rectangle(0, textTop, Width, textHeight), theme.MutedInk,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
     }
 

@@ -46,8 +46,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         AccessibleName = "Clear search", Size = new Size(SearchBarHeight, SearchBarHeight), Dock = DockStyle.Fill,
         Margin = Padding.Empty, FillCell = true, Visible = false
     };
-    private readonly Label emptyNotes = new() { Text = "No notes yet.", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Visible = false };
-    private readonly NoMatchingNotesView noMatchingNotes = new() { Visible = false };
+    private readonly EmptyNotesView emptyNotes = new() { Visible = false };
     private readonly Label status = new() { Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(0, 8, 0, 0), Visible = false };
     private List<Note> notes = [];
     private bool dirty;
@@ -298,7 +297,6 @@ internal sealed class NotesForm : ResizableNoteWindow
         var results = new Panel { Dock = DockStyle.Fill, Margin = new Padding(10 + WindowInsets.Left, 0, WindowInsets.Right, 0) };
         results.Controls.Add(noteList);
         results.Controls.Add(emptyNotes);
-        results.Controls.Add(noMatchingNotes);
         layout.Controls.Add(results, 0, 3);
         status.Margin = new Padding(10 + WindowInsets.Left, 0, 10 + WindowInsets.Right, 10);
         layout.Controls.Add(status, 0, 4);
@@ -392,7 +390,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         ForeColor = workspace.ForeColor = noteList.ForeColor = search.ForeColor = theme.Ink;
         search.BackColor = searchRow.BackColor = theme.Control;
         searchHint.ForeColor = theme.MutedInk;
-        noMatchingNotes.ApplyTheme(theme);
+        emptyNotes.ApplyTheme(theme);
         cardMenu.Renderer = new ToolStripProfessionalRenderer(new CardMenuColors(theme)) { RoundedEdges = false };
         cardMenu.BackColor = theme.Surface;
         openCardAction.ForeColor = theme.Surface.GetBrightness() < 0.5f ? theme.Ink : Color.Black;
@@ -542,8 +540,8 @@ internal sealed class NotesForm : ResizableNoteWindow
         noteList.SetCards(visibleNotes, MeasureCardHeights(visibleNotes), selected, offset);
         export.Enabled = notes.Count > 0;
         noteList.Visible = visibleNotes.Length > 0;
-        emptyNotes.Visible = visibleNotes.Length == 0 && searchQuery.Length == 0;
-        noMatchingNotes.Visible = visibleNotes.Length == 0 && searchQuery.Length > 0;
+        emptyNotes.SetSearchActive(searchQuery.Length > 0);
+        emptyNotes.Visible = visibleNotes.Length == 0;
     }
 
     private void OpenEditor(Note note)
