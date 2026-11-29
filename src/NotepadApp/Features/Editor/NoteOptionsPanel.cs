@@ -5,10 +5,11 @@ namespace NotepadApp;
 internal sealed class NoteOptionsPanel : UserControl
 {
     private const int PaletteHeight = 46;
+    private const int ActionHeight = 52;
     private readonly TableLayoutPanel rows = new() { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1 };
     private readonly Dictionary<string, ColorChoice> choices = [];
-    private readonly Button notesList = CreateAction("Notes list");
-    private readonly Button delete = CreateAction("Delete note");
+    private readonly Button notesList = CreateAction("Notes list", DrawNotesListIcon);
+    private readonly Button delete = CreateAction("Delete note", NoteButtonIcons.Delete);
     private readonly Label dates = new() { Dock = DockStyle.Fill, AutoSize = true, Margin = new Padding(14, 6, 14, 8) };
     private string selectedAccent = NotePalette.DefaultId;
     private bool updatingSelection;
@@ -65,7 +66,7 @@ internal sealed class NoteOptionsPanel : UserControl
 
     public void Apply(NotesTheme theme, string? accent)
     {
-        BackColor = theme.Surface;
+        BackColor = rows.BackColor = theme.Surface;
         ForeColor = theme.Ink;
         dates.ForeColor = theme.MutedInk;
         selectedAccent = NotePalette.Resolve(accent).Id;
@@ -87,8 +88,8 @@ internal sealed class NoteOptionsPanel : UserControl
         {
             button.BackColor = theme.Surface;
             button.ForeColor = theme.Ink;
-            button.FlatAppearance.MouseOverBackColor = theme.Control;
-            button.FlatAppearance.MouseDownBackColor = theme.Pressed;
+            button.FlatAppearance.MouseOverBackColor = theme.HeaderHover;
+            button.FlatAppearance.MouseDownBackColor = theme.HeaderPressed;
         }
 
         delete.ForeColor = theme.Surface.GetBrightness() < 0.5f
@@ -107,20 +108,40 @@ internal sealed class NoteOptionsPanel : UserControl
         dates.Text = $"Created {note.CreatedAt.ToLocalTime():g}{Environment.NewLine}Updated {note.UpdatedAt.ToLocalTime():g}";
     }
 
-    private static Button CreateAction(string label)
+    private static Button CreateAction(string label, Action<Graphics, Color> drawIcon)
     {
         var button = new NoteButton
         {
             Text = label,
-            TextAlign = ContentAlignment.MiddleLeft,
             Dock = DockStyle.Fill,
-            Height = 40,
+            Height = ActionHeight,
+            MinimumSize = new Size(0, ActionHeight),
             Margin = Padding.Empty,
             FillCell = true
         };
         NotesForm.StyleButton(button);
-        button.Padding = new Padding(14, 0, 14, 0);
+        button.Padding = Padding.Empty;
+        button.PaintIcon = (graphics, ink) =>
+        {
+            int textLeft = button.LogicalToDeviceUnits(48);
+            int rightInset = button.LogicalToDeviceUnits(12);
+            var iconCell = new Rectangle(0, 0, textLeft, button.Height);
+            NoteButtonSurface.DrawCenteredIcon(graphics, iconCell, button.DeviceDpi, drawIcon, ink);
+
+            var textBounds = new Rectangle(textLeft, 0, Math.Max(0, button.Width - textLeft - rightInset), button.Height);
+            TextRenderer.DrawText(graphics, button.Text, button.Font, textBounds, ink,
+                TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding
+                | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+        };
         return button;
+    }
+
+    private static void DrawNotesListIcon(Graphics graphics, Color ink)
+    {
+        using var pen = new Pen(ink, NoteButtonIcons.OutlineWidth);
+        graphics.DrawLine(pen, -8, -4, 5, -4);
+        graphics.DrawLine(pen, -8, 0, 8, 0);
+        graphics.DrawLine(pen, -8, 4, 2, 4);
     }
 
     private sealed class ColorChoice : RadioButton

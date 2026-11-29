@@ -269,6 +269,26 @@ internal static class NoteButtonIcons
             graphics.FillEllipse(brush, x - 1, -1, 2, 2);
     }
 
+    internal static void OpenNote(Graphics graphics, Color ink)
+    {
+        using var pen = new Pen(ink, OutlineWidth) { LineJoin = LineJoin.Round };
+        graphics.DrawLines(pen, [new PointF(0, -5), new PointF(-7, -5), new PointF(-7, 6),
+            new PointF(4, 6), new PointF(4, 0)]);
+        graphics.DrawLine(pen, 0, 0, 7, -7);
+        graphics.DrawLines(pen, [new PointF(3, -7), new PointF(7, -7), new PointF(7, -3)]);
+    }
+
+
+    internal static void Delete(Graphics graphics, Color ink)
+    {
+        using var pen = new Pen(ink, OutlineWidth) { LineJoin = LineJoin.Round };
+        graphics.DrawLines(pen, [new PointF(-5, -5), new PointF(-4.5f, 7), new PointF(4.5f, 7), new PointF(5, -5)]);
+        graphics.DrawLine(pen, -7, -5, 7, -5);
+        graphics.DrawLines(pen, [new PointF(-2.5f, -5), new PointF(-2, -7), new PointF(2, -7), new PointF(2.5f, -5)]);
+        graphics.DrawLine(pen, -2, -2, -2, 4);
+        graphics.DrawLine(pen, 2, -2, 2, 4);
+    }
+
     internal static void Back(Graphics graphics, Color ink)
     {
         using var pen = new Pen(ink, OutlineWidth)

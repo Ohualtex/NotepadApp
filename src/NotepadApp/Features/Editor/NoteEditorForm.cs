@@ -273,6 +273,7 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
             }
         }
 
+        drawerViewport.BackColor = theme.Surface;
         drawer.Apply(theme, note.Accent);
         PaintChrome();
     }

@@ -21,9 +21,9 @@ internal sealed class NotesForm : ResizableNoteWindow
     };
     private readonly Label searchHint = new() { Text = "Search notes", TextAlign = ContentAlignment.MiddleLeft };
     private readonly Font listHeading = new("Segoe UI", 14, FontStyle.Bold);
-    private readonly ContextMenuStrip cardMenu = new() { ShowImageMargin = false };
-    private readonly ToolStripMenuItem openCardAction = new("Open note");
-    private readonly ToolStripMenuItem deleteCardAction = new("Delete note");
+    private readonly ContextMenuStrip cardMenu = new();
+    private readonly ToolStripMenuItem openCardAction = new("Open note") { Padding = new Padding(8, 8, 12, 8) };
+    private readonly ToolStripMenuItem deleteCardAction = new("Delete note") { Padding = new Padding(8, 8, 12, 8) };
     private Note? cardMenuNote;
     private readonly NoteStore store;
     private readonly NoteCardRenderer cardRenderer;
@@ -154,6 +154,8 @@ internal sealed class NotesForm : ResizableNoteWindow
             autoSave.Dispose();
             listHeading.Dispose();
             cardRenderer.Dispose();
+            openCardAction.Image?.Dispose();
+            deleteCardAction.Image?.Dispose();
             cardMenu.Dispose();
         };
         add.Click += (_, _) => AddNote();
@@ -389,12 +391,16 @@ internal sealed class NotesForm : ResizableNoteWindow
         search.BackColor = searchRow.BackColor = theme.Control;
         searchHint.ForeColor = theme.MutedInk;
         emptyNotes.ApplyTheme(theme);
-        cardMenu.Renderer = new ToolStripProfessionalRenderer(new CardMenuColors(theme)) { RoundedEdges = false };
+        cardMenu.Renderer = new CardMenuRenderer(theme) { RoundedEdges = false };
         cardMenu.BackColor = theme.Surface;
-        openCardAction.ForeColor = theme.Surface.GetBrightness() < 0.5f ? theme.Ink : Color.Black;
+        openCardAction.ForeColor = theme.Ink;
         deleteCardAction.ForeColor = theme.Surface.GetBrightness() < 0.5f
             ? Color.FromArgb(251, 177, 180)
             : Color.FromArgb(151, 49, 54);
+        int iconSize = LogicalToDeviceUnits(20);
+        cardMenu.ImageScalingSize = new Size(iconSize, iconSize);
+        UpdateCardMenuIcon(openCardAction, NoteButtonIcons.OpenNote, iconSize);
+        UpdateCardMenuIcon(deleteCardAction, NoteButtonIcons.Delete, iconSize);
         foreach (NoteButton button in new[] { add, settingsButton, closeButton })
             StyleHeaderButton(button, theme);
         StyleHeaderButton(clearSearch, theme);
@@ -464,12 +470,43 @@ internal sealed class NotesForm : ResizableNoteWindow
         cardMenu.Show(noteList, new Point(actions.Right, actions.Bottom), ToolStripDropDownDirection.BelowLeft);
     }
 
+    private void UpdateCardMenuIcon(ToolStripMenuItem item, Action<Graphics, Color> drawIcon, int size)
+    {
+        var image = new Bitmap(size, size);
+        using (Graphics graphics = Graphics.FromImage(image))
+            NoteButtonSurface.DrawCenteredIcon(graphics, new Rectangle(0, 0, size, size), DeviceDpi, drawIcon, item.ForeColor);
+
+        Image? previous = item.Image;
+        item.Image = image;
+        previous?.Dispose();
+    }
+
+    private sealed class CardMenuRenderer(NotesTheme theme) : ToolStripProfessionalRenderer(new CardMenuColors(theme))
+    {
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs args)
+        {
+            Rectangle bounds = args.TextRectangle;
+            int opticalOffset = args.ToolStrip?.LogicalToDeviceUnits(2) ?? 2;
+            args.TextRectangle = new Rectangle(bounds.X, -opticalOffset, bounds.Width, args.Item.Height);
+            args.TextFormat |= TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
+            base.OnRenderItemText(args);
+        }
+    }
+
     private sealed class CardMenuColors(NotesTheme theme) : ProfessionalColorTable
     {
         public override Color ToolStripDropDownBackground => theme.Surface;
+        public override Color ImageMarginGradientBegin => theme.Surface;
+        public override Color ImageMarginGradientMiddle => theme.Surface;
+        public override Color ImageMarginGradientEnd => theme.Surface;
         public override Color MenuBorder => theme.HeaderPressed;
         public override Color MenuItemBorder => theme.HeaderHover;
         public override Color MenuItemSelected => theme.HeaderHover;
+        public override Color MenuItemSelectedGradientBegin => theme.HeaderHover;
+        public override Color MenuItemSelectedGradientEnd => theme.HeaderHover;
+        public override Color MenuItemPressedGradientBegin => theme.HeaderPressed;
+        public override Color MenuItemPressedGradientMiddle => theme.HeaderPressed;
+        public override Color MenuItemPressedGradientEnd => theme.HeaderPressed;
     }
 
     private void DrawNoteCard(object? sender, DrawItemEventArgs args)
