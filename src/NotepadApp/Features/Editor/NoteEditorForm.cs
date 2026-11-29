@@ -28,6 +28,7 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
     private readonly Label contentHint = new() { Text = "Write a note…", AutoSize = true, Location = new Point(12, 6), Visible = false };
     private readonly Label status = new() { Dock = DockStyle.Fill, AutoSize = true, Visible = false };
     private readonly BufferedPanel writingArea = new() { Dock = DockStyle.Fill, Margin = Padding.Empty, Padding = new Padding(12, 6, 9, 4) };
+    private readonly BufferedPanel drawerViewport = new() { Visible = false };
     private readonly NoteOptionsPanel drawer;
     private readonly System.Windows.Forms.Timer drawerTimer = new() { Interval = 15 };
     private bool drawerOpen;
@@ -74,10 +75,7 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
             {
                 CloseDrawer();
                 deleteNote(this, note);
-            })
-        {
-            Visible = false
-        };
+            });
         drawer.SetDates(note);
         formatTools = new NoteFormattingToolbar(content, Font.FontFamily, UpdateContent, () => ChooseImage(UpdateContent));
         Controls.Add(BuildWorkspace());
@@ -86,8 +84,8 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
         Controls.Add(formatTools);
         formatTools.BringToFront();
         headerViewport.BringToFront();
-        Controls.Add(drawer);
-        drawer.BringToFront();
+        drawerViewport.Controls.Add(drawer);
+        Controls.Add(drawerViewport);
         drawerTimer.Tick += (_, _) => AdvanceDrawer();
         ConfigureResizeSurface(formatTools);
         Resize += (_, _) => PositionToolbars();
@@ -160,8 +158,8 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
 
         drawerOpen = true;
         LayoutDrawer();
-        drawer.Show();
-        drawer.BringToFront();
+        drawerViewport.Show();
+        drawerViewport.BringToFront();
         formatTools.Enabled = false;
         drawerTimer.Start();
     }
@@ -180,20 +178,28 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
         int target = drawerOpen ? drawer.Height : 0;
         int step = Math.Max(1, (drawer.Height + 8) / 9);
         visibleDrawerHeight += Math.Clamp(target - visibleDrawerHeight, -step, step);
-        drawer.Top = visibleDrawerHeight - drawer.Height;
+        PositionDrawer();
         if (visibleDrawerHeight != target) return;
 
         drawerTimer.Stop();
         if (drawerOpen) drawer.FocusSelection();
-        else drawer.Hide();
+        else drawerViewport.Hide();
     }
 
     private void LayoutDrawer()
     {
-        bool fullyOpen = drawerOpen && drawer.Visible && visibleDrawerHeight == drawer.Height;
-        drawer.FitTo(new Size(ClientSize.Width, Math.Max(0, ClientSize.Height - NoteFormattingToolbar.BarHeight)));
+        bool fullyOpen = drawerOpen && drawerViewport.Visible && visibleDrawerHeight == drawer.Height;
+        Rectangle frame = BorderInterior;
+        drawer.FitTo(new Size(frame.Width, Math.Max(0, frame.Height - NoteFormattingToolbar.BarHeight)));
         visibleDrawerHeight = fullyOpen ? drawer.Height : Math.Min(visibleDrawerHeight, drawer.Height);
-        drawer.Location = new Point(0, visibleDrawerHeight - drawer.Height);
+        PositionDrawer();
+    }
+
+    private void PositionDrawer()
+    {
+        Rectangle frame = BorderInterior;
+        drawer.Top = visibleDrawerHeight - drawer.Height;
+        drawerViewport.Bounds = new Rectangle(frame.Left, frame.Top, frame.Width, visibleDrawerHeight);
     }
 
     private void SetChromeVisible(bool visible)
@@ -223,13 +229,15 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
     private void PositionToolbars()
     {
         PositionHeader();
-        formatTools.Bounds = new Rectangle(0, ClientSize.Height - NoteFormattingToolbar.BarHeight, ClientSize.Width, NoteFormattingToolbar.BarHeight);
-        if (drawer.Visible) LayoutDrawer();
+        Rectangle frame = BorderInterior;
+        formatTools.Bounds = new Rectangle(frame.Left, frame.Bottom - NoteFormattingToolbar.BarHeight, frame.Width, NoteFormattingToolbar.BarHeight);
+        if (drawerViewport.Visible) LayoutDrawer();
     }
 
     private void PositionHeader()
     {
-        headerViewport.Bounds = new Rectangle(0, 0, ClientSize.Width, HeaderHeight);
+        Rectangle frame = BorderInterior;
+        headerViewport.Bounds = new Rectangle(frame.Left, frame.Top, frame.Width, HeaderHeight);
         header.Bounds = new Rectangle(0, visibleHeaderHeight - HeaderHeight, headerViewport.Width, HeaderHeight);
     }
 

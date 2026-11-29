@@ -1,7 +1,11 @@
+using System.Drawing.Drawing2D;
+
 namespace NotepadApp;
 
 internal class ResizableNoteWindow : Form
 {
+    private const int CornerRadius = 6;
+    private const int BorderWidth = 1;
     private const int NativeCaption = 0x00C00000;
     private const int NativeSizingFrame = 0x00040000;
     private const int NativeExtendedEdges = 0x00020301; // Dialog frame, window edge, client edge, and static edge.
@@ -14,23 +18,106 @@ internal class ResizableNoteWindow : Form
 
     protected bool IsInteractiveResize => resizeEdge != ResizeEdge.None;
     protected virtual Padding ResizeInsets => Padding;
+    protected Rectangle BorderInterior => InsetForBorder(ClientRectangle);
+    public override Rectangle DisplayRectangle => InsetForBorder(base.DisplayRectangle);
+
+    private int BorderThickness => WindowState == FormWindowState.Normal ? LogicalToDeviceUnits(BorderWidth) : 0;
+
+    private Rectangle InsetForBorder(Rectangle bounds)
+    {
+        int inset = BorderThickness;
+        return new Rectangle(bounds.X + inset, bounds.Y + inset,
+            Math.Max(0, bounds.Width - inset * 2), Math.Max(0, bounds.Height - inset * 2));
+    }
 
     protected ResizableNoteWindow()
     {
-        SetStyle(ControlStyles.AllPaintingInWmPaint, true);
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
         FormBorderStyle = FormBorderStyle.None;
         MinimizeBox = false;
         MaximizeBox = false;
         Padding = new Padding(5);
         resizeTimer.Tick += (_, _) => ApplyPendingResize();
         Deactivate += (_, _) => KeyboardFocusIndicator.Clear();
-        Disposed += (_, _) => resizeTimer.Dispose();
+        Disposed += (_, _) =>
+        {
+            resizeTimer.Dispose();
+            Region = null;
+        };
     }
 
     protected override void OnHandleCreated(EventArgs args)
     {
         base.OnHandleCreated(args);
+        ApplyRoundedRegion();
         if (ShowInTaskbar) TaskbarAppearance.Apply(Handle);
+    }
+
+    protected override void OnClientSizeChanged(EventArgs args)
+    {
+        base.OnClientSizeChanged(args);
+        ApplyRoundedRegion();
+    }
+
+    protected override void OnDpiChanged(DpiChangedEventArgs args)
+    {
+        base.OnDpiChanged(args);
+        ApplyRoundedRegion();
+    }
+
+    private void ApplyRoundedRegion()
+    {
+        if (!IsHandleCreated || Disposing || IsDisposed) return;
+        int radius = Math.Min(LogicalToDeviceUnits(CornerRadius), Math.Min(Width, Height) / 2);
+        if (WindowState != FormWindowState.Normal || radius <= 0)
+        {
+            Region = null;
+            return;
+        }
+
+        using var path = new GraphicsPath();
+        AddRoundedRectangle(path, new Rectangle(Point.Empty, Size), radius);
+        Region = new Region(path);
+    }
+
+    protected override void OnPaintBackground(PaintEventArgs args)
+    {
+        base.OnPaintBackground(args);
+        int inset = BorderThickness;
+        if (inset == 0) return;
+
+        // The native window region clips the outside of this ring.
+        using var path = new GraphicsPath();
+        path.AddRectangle(ClientRectangle);
+        Rectangle interior = BorderInterior;
+        if (interior.Width > 0 && interior.Height > 0)
+        {
+            int radius = Math.Clamp(LogicalToDeviceUnits(CornerRadius) - inset, 0,
+                Math.Min(interior.Width, interior.Height) / 2);
+            AddRoundedRectangle(path, interior, radius);
+        }
+
+        using var brush = new SolidBrush(BackColor.GetBrightness() < 0.5f
+            ? Color.FromArgb(83, 83, 83)
+            : Color.FromArgb(185, 185, 185));
+        args.Graphics.FillPath(brush, path);
+    }
+
+    private static void AddRoundedRectangle(GraphicsPath path, Rectangle bounds, int radius)
+    {
+        if (radius == 0)
+        {
+            path.AddRectangle(bounds);
+            return;
+        }
+
+        int diameter = radius * 2;
+        path.StartFigure();
+        path.AddArc(bounds.Left, bounds.Top, diameter, diameter, 180, 90);
+        path.AddArc(bounds.Right - diameter, bounds.Top, diameter, diameter, 270, 90);
+        path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
+        path.AddArc(bounds.Left, bounds.Bottom - diameter, diameter, diameter, 90, 90);
+        path.CloseFigure();
     }
 
     protected override CreateParams CreateParams
