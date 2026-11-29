@@ -28,7 +28,30 @@ internal sealed class DeleteNoteDialog : Form, IMessageFilter
         Disposed += (_, _) => boldFont.Dispose();
         BackColor = theme.Surface;
         ForeColor = theme.Ink;
-        ClientSize = new Size(Math.Min(Scale(276), owner.ClientSize.Width - Scale(16)), Scale(154));
+        const string prompt = "Delete this note?";
+        const int border = 2;
+        int buttonGap = Scale(8);
+        int preferredButtonWidth = Scale(80);
+        int minimumButtonWidth = TextRenderer.MeasureText("Delete", boldFont).Width + Scale(8);
+        int textWidth = Math.Max(TextRenderer.MeasureText(prompt, boldFont).Width,
+            TextRenderer.MeasureText(skipConfirmation.Text, boldFont).Width + Scale(32));
+        int minimumContentWidth = Math.Max(textWidth, 2 * minimumButtonWidth + buttonGap);
+        int minimumInset = Scale(8);
+        // Keep both actions readable when a small post-it uses a large display scale.
+        int width = Math.Max(minimumContentWidth + 2 * minimumInset + border,
+            Math.Min(Scale(276), owner.ClientSize.Width - Scale(16)));
+        int horizontalInset = Math.Clamp((width - border - Math.Max(textWidth, 2 * preferredButtonWidth + buttonGap)) / 2,
+            minimumInset, Scale(20));
+        int buttonWidth = Math.Min(preferredButtonWidth, (width - border - 2 * horizontalInset - buttonGap) / 2);
+        buttonWidth = Math.Max(minimumButtonWidth, buttonWidth);
+
+        int actionHeight = Scale(32);
+        int promptHeight = Scale(32);
+        int checkBoxHeight = Scale(34);
+        int minimumHeight = promptHeight + checkBoxHeight + actionHeight + border + 2 * Scale(6);
+        int height = Math.Max(minimumHeight, Math.Min(Scale(154), owner.ClientSize.Height - Scale(16)));
+        int verticalInset = Math.Min(Scale(16), (height - promptHeight - checkBoxHeight - actionHeight - border) / 2);
+        ClientSize = new Size(width, height);
         Padding = new Padding(1);
 
         var contents = new TableLayoutPanel
@@ -36,16 +59,16 @@ internal sealed class DeleteNoteDialog : Form, IMessageFilter
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 3,
-            Padding = new Padding(Scale(20), Scale(16), Scale(20), Scale(16)),
+            Padding = new Padding(horizontalInset, verticalInset, horizontalInset, verticalInset),
             Margin = Padding.Empty
         };
         contents.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        contents.RowStyles.Add(new RowStyle(SizeType.Absolute, Scale(32)));
-        contents.RowStyles.Add(new RowStyle(SizeType.Absolute, Scale(34)));
+        contents.RowStyles.Add(new RowStyle(SizeType.Absolute, promptHeight));
+        contents.RowStyles.Add(new RowStyle(SizeType.Absolute, checkBoxHeight));
         contents.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         contents.Controls.Add(new Label
         {
-            Text = "Delete this note?",
+            Text = prompt,
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
             Margin = Padding.Empty
@@ -55,7 +78,7 @@ internal sealed class DeleteNoteDialog : Form, IMessageFilter
         var actions = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = Scale(32),
+            Height = actionHeight,
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
             Margin = Padding.Empty
@@ -63,7 +86,7 @@ internal sealed class DeleteNoteDialog : Form, IMessageFilter
         var keep = new NoteButton
         {
             Text = "Keep",
-            Size = new Size(Scale(80), Scale(32)),
+            Size = new Size(buttonWidth, actionHeight),
             Margin = Padding.Empty,
             FillCell = true,
             FlatStyle = FlatStyle.Flat,
@@ -77,7 +100,7 @@ internal sealed class DeleteNoteDialog : Form, IMessageFilter
         {
             Text = "Delete",
             Size = keep.Size,
-            Margin = new Padding(0, 0, Scale(8), 0),
+            Margin = new Padding(0, 0, buttonGap, 0),
             FillCell = true,
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(178, 34, 52),
