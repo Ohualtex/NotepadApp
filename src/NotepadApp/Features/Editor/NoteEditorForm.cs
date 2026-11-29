@@ -139,6 +139,7 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
 
     protected override bool ProcessCmdKey(ref Message message, Keys keyData)
     {
+        if (IsInteractiveResize && keyData == Keys.Escape) return base.ProcessCmdKey(ref message, keyData);
         if (keyData == Keys.Escape && drawerOpen)
         {
             CloseDrawer();

@@ -1,5 +1,4 @@
 using System.Drawing.Drawing2D;
-using System.Runtime.InteropServices;
 
 namespace NotepadApp;
 
@@ -11,11 +10,14 @@ internal class ResizableNoteWindow : Form
     private const int NativeSizingFrame = 0x00040000;
     private const int NativeExtendedEdges = 0x00020301; // Dialog frame, window edge, client edge, and static edge.
 
-    private bool interactiveResize;
+    private ResizeEdge resizeEdge;
+    private Point resizeOrigin;
+    private Rectangle originalBounds;
+    private ResizeOutline? resizeOutline;
     private readonly CornerStroke topLeftStroke = new(right: false);
     private readonly CornerStroke topRightStroke = new(right: true);
 
-    protected bool IsInteractiveResize => interactiveResize;
+    protected bool IsInteractiveResize => resizeEdge != ResizeEdge.None;
     protected virtual Padding ResizeInsets => Padding;
     protected Rectangle BorderInterior => InsetForBorder(ClientRectangle);
     public override Rectangle DisplayRectangle => InsetForBorder(base.DisplayRectangle);
@@ -38,7 +40,11 @@ internal class ResizableNoteWindow : Form
         Padding = new Padding(5);
         Controls.Add(topLeftStroke);
         Controls.Add(topRightStroke);
-        Deactivate += (_, _) => KeyboardFocusIndicator.Clear();
+        Deactivate += (_, _) =>
+        {
+            EndResize();
+            KeyboardFocusIndicator.Clear();
+        };
         Disposed += (_, _) => Region = null;
     }
 
@@ -194,8 +200,7 @@ internal class ResizableNoteWindow : Form
         get
         {
             CreateParams parameters = base.CreateParams;
-            parameters.Style &= ~NativeCaption;
-            parameters.Style |= NativeSizingFrame;
+            parameters.Style &= ~(NativeCaption | NativeSizingFrame);
             parameters.ExStyle &= ~NativeExtendedEdges;
             return parameters;
         }
@@ -217,72 +222,106 @@ internal class ResizableNoteWindow : Form
         };
     }
 
-    protected override void WndProc(ref Message message)
-    {
-        const int calculateClient = 0x0083;
-        if (message.Msg == calculateClient)
-        {
-            // Keep the full client area while allowing Windows to track sizing edges.
-            message.Result = 0;
-            return;
-        }
-
-        base.WndProc(ref message);
-    }
-
-    protected override void OnResizeBegin(EventArgs args)
-    {
-        interactiveResize = true;
-        base.OnResizeBegin(args);
-    }
-
-    protected override void OnResizeEnd(EventArgs args)
-    {
-        interactiveResize = false;
-        base.OnResizeEnd(args);
-        if (!Disposing && !IsDisposed) OnInteractiveResizeEnded();
-    }
-
     private void StartResize(Point point) => StartResize(EdgeAt(point), PointToScreen(point));
 
     private void StartResize(ResizeEdge edge, Point pointer)
     {
-        int hit = edge switch
-        {
-            ResizeEdge.Left => 10,
-            ResizeEdge.Right => 11,
-            ResizeEdge.Top => 12,
-            ResizeEdge.Left | ResizeEdge.Top => 13,
-            ResizeEdge.Right | ResizeEdge.Top => 14,
-            ResizeEdge.Bottom => 15,
-            ResizeEdge.Left | ResizeEdge.Bottom => 16,
-            ResizeEdge.Right | ResizeEdge.Bottom => 17,
-            _ => 0
-        };
-        if (hit == 0) return;
+        if (edge == ResizeEdge.None || IsInteractiveResize || WindowState != FormWindowState.Normal) return;
 
-        const uint nonClientLeftDown = 0x00a1;
-        ReleaseCapture();
-        nint position = unchecked((int)((uint)(ushort)pointer.X | (uint)(ushort)pointer.Y << 16));
-        SendMessageW(Handle, nonClientLeftDown, hit, position);
+        resizeEdge = edge;
+        resizeOrigin = pointer;
+        originalBounds = Bounds;
+        Cursor = ResizeCursor(edge);
+        Capture = true;
+        if (!Capture) EndResize();
     }
-
-    [DllImport("user32.dll", ExactSpelling = true)]
-    private static extern bool ReleaseCapture();
-
-    [DllImport("user32.dll", ExactSpelling = true)]
-    private static extern nint SendMessageW(nint window, uint message, nint wParam, nint lParam);
 
     protected override void OnMouseMove(MouseEventArgs args)
     {
         base.OnMouseMove(args);
-        Cursor = ResizeCursor(EdgeAt(args.Location));
+        if (!IsInteractiveResize)
+        {
+            Cursor = ResizeCursor(EdgeAt(args.Location));
+            return;
+        }
+
+        Rectangle target = PreviewBounds(PointToScreen(args.Location));
+        if (resizeOutline is null)
+        {
+            if (target == originalBounds) return;
+            resizeOutline = new ResizeOutline { Bounds = target };
+            resizeOutline.Show(this);
+            return;
+        }
+
+        if (resizeOutline.Bounds != target) resizeOutline.Bounds = target;
+    }
+
+    protected override void OnMouseUp(MouseEventArgs args)
+    {
+        base.OnMouseUp(args);
+        if (args.Button == MouseButtons.Left && IsInteractiveResize)
+            EndResize(PreviewBounds(PointToScreen(args.Location)));
+    }
+
+    protected override void OnMouseCaptureChanged(EventArgs args)
+    {
+        base.OnMouseCaptureChanged(args);
+        if (!Capture) EndResize();
     }
 
     protected override void OnMouseLeave(EventArgs args)
     {
         base.OnMouseLeave(args);
-        Cursor = Cursors.Default;
+        if (!IsInteractiveResize) Cursor = Cursors.Default;
+    }
+
+    protected override void OnHandleDestroyed(EventArgs args)
+    {
+        EndResize();
+        base.OnHandleDestroyed(args);
+    }
+
+    protected override bool ProcessCmdKey(ref Message message, Keys keyData)
+    {
+        if (keyData == Keys.Escape && IsInteractiveResize)
+        {
+            EndResize();
+            return true;
+        }
+        return base.ProcessCmdKey(ref message, keyData);
+    }
+
+    private void EndResize(Rectangle? target = null)
+    {
+        if (!IsInteractiveResize) return;
+        resizeEdge = ResizeEdge.None;
+        ResizeOutline? outline = resizeOutline;
+        resizeOutline = null;
+        try
+        {
+            if (target is Rectangle bounds && bounds != Bounds) Bounds = bounds;
+        }
+        finally
+        {
+            outline?.Dispose();
+            if (Capture) Capture = false;
+            Cursor = Cursors.Default;
+        }
+    }
+
+    private Rectangle PreviewBounds(Point pointer)
+    {
+        int dx = pointer.X - resizeOrigin.X;
+        int dy = pointer.Y - resizeOrigin.Y;
+        bool left = (resizeEdge & ResizeEdge.Left) != 0;
+        bool top = (resizeEdge & ResizeEdge.Top) != 0;
+        int width = originalBounds.Width + (left ? -dx : (resizeEdge & ResizeEdge.Right) != 0 ? dx : 0);
+        int height = originalBounds.Height + (top ? -dy : (resizeEdge & ResizeEdge.Bottom) != 0 ? dy : 0);
+        width = Math.Clamp(width, Math.Max(1, MinimumSize.Width), MaximumSize.Width > 0 ? MaximumSize.Width : int.MaxValue);
+        height = Math.Clamp(height, Math.Max(1, MinimumSize.Height), MaximumSize.Height > 0 ? MaximumSize.Height : int.MaxValue);
+        return new Rectangle(left ? originalBounds.Right - width : originalBounds.Left,
+            top ? originalBounds.Bottom - height : originalBounds.Top, width, height);
     }
 
     private ResizeEdge EdgeAt(Point point)
@@ -314,8 +353,6 @@ internal class ResizableNoteWindow : Form
         int top = Math.Clamp(placement.Y, area.Top, area.Bottom - height);
         Bounds = new Rectangle(left, top, width, height);
     }
-
-    protected virtual void OnInteractiveResizeEnded() { }
 
     private static Cursor ResizeCursor(ResizeEdge edge) => edge switch
     {

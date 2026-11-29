@@ -114,11 +114,7 @@ internal sealed class NotesForm : ResizableNoteWindow
             Load += (_, _) => RestoreWindowPlacement(preferences.ListWindowPlacement);
         }
 
-        noteList.ClientSizeChanged += (_, _) =>
-        {
-            if (IsInteractiveResize) UpdateViewportCardHeights();
-            else UpdateCardHeights();
-        };
+        noteList.ClientSizeChanged += (_, _) => UpdateCardHeights();
         noteList.HandleCreated += (_, _) => UpdateCardHeights(force: true);
         noteList.MouseEnter += (_, _) => pointerOverCards = true;
         noteList.ViewportScrolled += (_, _) =>
@@ -182,6 +178,7 @@ internal sealed class NotesForm : ResizableNoteWindow
 
     protected override bool ProcessCmdKey(ref Message message, Keys keyData)
     {
+        if (IsInteractiveResize && keyData == Keys.Escape) return base.ProcessCmdKey(ref message, keyData);
         if (keyData == (Keys.Control | Keys.F))
         {
             if (settings.Visible) ShowNotes();
@@ -480,7 +477,7 @@ internal sealed class NotesForm : ResizableNoteWindow
         if (args.Index < 0 || args.Index >= noteList.Items.Count) return;
         Note note = noteList.Items[args.Index];
         cardRenderer.Draw(args, note, theme, searchQuery, hoveredCard == args.Index, cardPressed,
-            ReferenceEquals(cardMenuNote, note), IsInteractiveResize);
+            ReferenceEquals(cardMenuNote, note));
     }
 
     private int[] MeasureCardHeights(IReadOnlyList<Note> visible)
@@ -492,17 +489,6 @@ internal sealed class NotesForm : ResizableNoteWindow
             heights[index] = cardRenderer.MeasureHeight(graphics, visible[index], measuredCardWidth, searchQuery);
         return heights;
     }
-
-    private void UpdateViewportCardHeights()
-    {
-        if (!noteList.Visible || !noteList.IsHandleCreated || measuredCardWidth == noteList.CardWidth) return;
-        measuredCardWidth = -1;
-        int width = noteList.CardWidth;
-        using Graphics graphics = noteList.CreateGraphics();
-        noteList.UpdateViewportHeights(note => cardRenderer.MeasureHeight(graphics, note, width, searchQuery));
-    }
-
-    protected override void OnInteractiveResizeEnded() => UpdateCardHeights();
 
     private void UpdateCardHeights(bool force = false)
     {

@@ -57,33 +57,6 @@ internal sealed class BufferedNoteList : Control
         Invalidate();
     }
 
-    internal void UpdateViewportHeights(Func<Note, int> measureHeight)
-    {
-        int first = IndexAtOffset(Math.Min(scrollOffset, MaximumOffset));
-        if (first < 0) return;
-
-        int offset = Math.Min(scrollOffset, MaximumOffset);
-        int bottom = offset + ClientSize.Height;
-        int previousEnd = rowOffsets[first];
-        for (int index = first; index < items.Length; index++)
-        {
-            int oldHeight = rowOffsets[index + 1] - previousEnd;
-            previousEnd = rowOffsets[index + 1];
-            int height = rowOffsets[index] < bottom ? measureHeight(items[index]) : oldHeight;
-            rowOffsets[index + 1] = rowOffsets[index] + height;
-        }
-
-        // Shrinking the last rows can reveal rows just above the previous viewport.
-        while (first > 0 && rowOffsets[first] > Math.Min(offset, MaximumOffset))
-        {
-            first--;
-            ApplyRowHeight(first, measureHeight(items[first]));
-        }
-
-        ScrollTo(offset);
-        Invalidate();
-    }
-
     internal void SetRowHeight(int index, int height)
     {
         if (!ApplyRowHeight(index, height)) return;

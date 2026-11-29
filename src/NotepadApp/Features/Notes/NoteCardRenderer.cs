@@ -22,7 +22,7 @@ internal sealed class NoteCardRenderer(Control viewport) : IDisposable
     }
 
     internal void Draw(DrawItemEventArgs args, Note note, NotesTheme theme, string searchQuery,
-        bool hovered, bool pressed, bool menuOpen, bool resizing)
+        bool hovered, bool pressed, bool menuOpen)
     {
         Font font = viewport.Font;
         Rectangle card = Rectangle.Inflate(args.Bounds, -2, -4);
@@ -73,7 +73,7 @@ internal sealed class NoteCardRenderer(Control viewport) : IDisposable
 
         if (preview.Length == 0 || previewTop >= text.Bottom) return;
         var previewBounds = Rectangle.FromLTRB(text.Left, previewTop, text.Right, text.Bottom);
-        if (placeholder || !previewRenderer.Draw(args.Graphics, previewBounds, note, searchQuery, font, theme, paper, resizing))
+        if (placeholder || !previewRenderer.Draw(args.Graphics, previewBounds, note, searchQuery, font, theme, paper))
             DrawSearchText(args.Graphics, preview, searchQuery, theme.Highlight, previewBounds, font, placeholder ? theme.MutedInk : theme.Ink, singleLine: placeholder);
     }
 
