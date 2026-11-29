@@ -121,6 +121,8 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
             UpdateContentHint();
             if (!changingAppearance) UpdateContent();
         };
+        content.GotFocus += (_, _) => UpdateContentHint();
+        content.LostFocus += (_, _) => UpdateContentHint();
         content.SelectionChanged += (_, _) => formatTools.UpdateFormatState();
         formatTools.UpdateFormatState();
         options.Click += (_, _) => ToggleDrawer();
@@ -243,7 +245,7 @@ internal sealed class NoteEditorForm : ResizableNoteWindow
         header.Bounds = new Rectangle(0, visibleHeaderHeight - HeaderHeight, headerViewport.Width, HeaderHeight);
     }
 
-    private void UpdateContentHint() => contentHint.Visible = chromeVisible && content.TextLength == 0;
+    private void UpdateContentHint() => contentHint.Visible = chromeVisible && !content.Focused && content.TextLength == 0;
 
     public void ApplyTheme(NotesTheme updatedTheme)
     {
